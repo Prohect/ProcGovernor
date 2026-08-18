@@ -1,5 +1,7 @@
 # Src Outline, **READ this by MULTIPLE calls if it's too large being outlined by first call**
 
+<!--[Ln:m] -- node started line n(docs attached counted) ended line m-->
+
 ## src/apply.rs
 - [L32:36]struct ApplyConfigResult {
     pub changes: Vec<String>,

@@ -11,9 +11,13 @@ fi
 
 if [ -n "$members" ]; then
     echo "# Workspace Code Structure Outline, **READ this by MULTIPLE calls if it's too large being outlined by first call**"
+    echo ""
+    echo "<!--[Ln:m] -- node started line n(docs attached counted) ended line m-->"
     files=$(for member in $members; do find "$member" -name "*.rs" 2>/dev/null; done | sort)
 else
     echo "# Src Outline, **READ this by MULTIPLE calls if it's too large being outlined by first call**"
+    echo ""
+    echo "<!--[Ln:m] -- node started line n(docs attached counted) ended line m-->"
     files=$(echo src/*.rs)
 fi
 

@@ -13,6 +13,7 @@
     "LICENSE**",
     ".github/**",
     "docs/**",
+    "logs/**",
   ],
   "enable_language_server": true,
   "read_only_files": [

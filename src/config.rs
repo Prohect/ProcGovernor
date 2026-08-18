@@ -67,16 +67,16 @@ impl Default for ConfigConstants {
 /// Parses a CPU specification string into a sorted list of CPU indices.
 ///
 /// Supports multiple formats:
-/// - "0" or empty → empty vec (no change)
-/// - "0xFF" → hex bitmask (legacy, ≤64 cores)
-/// - "0-7" → CPU range inclusive
-/// - "0;4;8" → individual CPUs separated by semicolons
-/// - "0-7;64-71" → multiple ranges for >64 core systems
+/// - "0" or empty -> empty vec (no change)
+/// - "0xFF" -> hex bitmask (legacy, <=64 cores)
+/// - "0-7" -> CPU range inclusive
+/// - "0;4;8" -> individual CPUs separated by semicolons
+/// - "0-7;64-71" -> multiple ranges for >64 core systems
 ///
 /// # Examples
-/// * "0-3" → [0, 1, 2, 3]
-/// * "0;2;4" → [0, 2, 4]
-/// * "0x0F" → [0, 1, 2, 3]
+/// * "0-3" -> [0, 1, 2, 3]
+/// * "0;2;4" -> [0, 2, 4]
+/// * "0x0F" -> [0, 1, 2, 3]
 pub fn parse_cpu_spec(s: &str) -> List<[u32; CONSUMER_CPUS]> {
     let s = s.trim();
     if s.is_empty() || s == "0" {
@@ -1332,7 +1332,7 @@ pub fn hotreload_config(
             prime_core_scheduler.constants = configs.constants.clone();
             let total_rules = (*configs).total_rules();
             log!("Configuration reload complete: {} rules loaded.", total_rules);
-            process_level_applied.clear(); //reset process_level_applied on config reload
+            process_level_applied.clear(); // new rules must re-apply to already-matched processes
             *full_process_level_match = true;
         } else {
             log!(

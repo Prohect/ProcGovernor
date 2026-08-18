@@ -67,7 +67,6 @@ fn get_handles(process_handle: &ProcessHandle) -> (Option<HANDLE>, Option<HANDLE
     (r, w)
 }
 
-/// Logs an error if it hasn't been logged before for this pid/operation combination.
 #[inline(always)]
 fn log_error_if_new(
     pid: u32,
@@ -262,7 +261,6 @@ pub fn reset_thread_ideal_processors<'a>(
         return;
     }
 
-    // Collect thread IDs and their CPU times
     let mut tid_time_list: List<[(u32, i64); TIDS_FULL]> = List::new();
     for (tid, thread_info) in threads() {
         let total_time = unsafe { *thread_info.KernelTime.QuadPart() + *thread_info.UserTime.QuadPart() };
@@ -273,7 +271,6 @@ pub fn reset_thread_ideal_processors<'a>(
         return;
     }
 
-    // Sort by CPU time descending
     tid_time_list.sort_unstable_by_key(|(_, time)| Reverse(*time));
 
     let target_cpu_count = cpus.len();
@@ -653,7 +650,6 @@ pub fn prefetch_all_thread_cycles<'a>(
         if counter > counter_limit {
             break;
         }
-        // Open thread handle if not already opened
         if thread_stats.handle.is_none() {
             if let Some(thread_handle) = get_thread_handle(tid, pid, &config.name) {
                 thread_stats.handle = Some(thread_handle);
@@ -773,7 +769,6 @@ pub fn apply_prime_threads<'a>(
     }
     tid_with_time_deltas.sort_unstable_by_key(|(_, time)| Reverse(*time));
     let prime_count = config.prime_threads_cpus.len();
-    // Candidate pool: 4x prime slots or CPU count, whichever is larger, capped at thread count
     let candidate_count = (prime_count * 4)
         .max(get_cpu_set_information().lock().unwrap().len())
         .min(thread_count);
@@ -1046,7 +1041,6 @@ pub fn apply_prime_threads_demote<'a>(
             let start_module = resolve_address_to_module(pid, thread_stats.start_address);
             apply_config_result.add_change(format!("Thread {} -> (demoted, start={})", tid, start_module));
         }
-        // whether this failed or not, clear pinned_cpu_set_ids to avoid infinite retries which spam in the logs
         thread_stats.pinned_cpu_set_ids.clear();
 
         if let Some(original_priority) = thread_stats.original_priority.take()

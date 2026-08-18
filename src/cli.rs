@@ -208,7 +208,7 @@ pub fn print_cli_help() {
 
 /// Returns configuration file help template for embedding in converted configs.
 ///
-/// For comprehensive documentation, see docs/cli.md and docs/config.md
+/// For comprehensive documentation, see docs/en-US/cli.rs/README.md and docs/en-US/config.rs/README.md
 pub fn get_config_help_lines() -> Vec<&'static str> {
     vec![
         r#"

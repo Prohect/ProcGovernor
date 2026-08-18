@@ -20,7 +20,7 @@ use windows::core::PCWSTR;
 /// Manages Windows Job Objects for kernel-enforced CPU affinity limits.
 ///
 /// Jobs are created as named objects using the raw config spec string
-/// (e.g. `*ecore` → `_ecore`, `0-7` → `0-7`). This makes them human-
+/// (e.g. `*ecore` -> `_ecore`, `0-7` -> `0-7`). This makes them human-
 /// readable in tools like Process Explorer.
 ///
 /// Job handles are cached by `(spec, affinity_mask)` so that changing
@@ -29,11 +29,11 @@ use windows::core::PCWSTR;
 ///
 /// All handles are closed at shutdown via `Drop`. Since we do NOT use
 /// `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, closing handles does not
-/// terminate assigned processes — they keep running with their affinity
+/// terminate assigned processes -- they keep running with their affinity
 /// limits intact (the named job object persists as long as processes
 /// are assigned to it).
 pub struct JobObjectManager {
-    /// Cache key: (spec_string, affinity_mask) — must include mask so config
+    /// Cache key: (spec_string, affinity_mask) -- must include mask so config
     /// reload with changed alias definitions can detect and update the limit.
     jobs: HashMap<(String, usize), HANDLE>,
 }
@@ -189,7 +189,6 @@ impl JobObjectManager {
             None => return false,
         };
 
-        // Open process with required rights for job assignment
         let process_handle = unsafe { OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, false, pid) };
 
         let handle = match process_handle {

@@ -607,7 +607,6 @@ fn main() -> windows::core::Result<()> {
             hotreload_blacklist(&cli, &mut blacklist, &mut last_blacklist_mod_time);
         }
     }
-    // Stop ETW process monitor
     if let Some(mut event_trace_monitor) = event_trace_monitor {
         event_trace_monitor.stop();
         log!("ETW process monitor stopped");

@@ -237,7 +237,6 @@ impl Drop for ThreadHandle {
 /// 2 -> THREAD_SET_LIMITED_INFORMATION
 /// 3 -> THREAD_SET_INFORMATION
 pub fn get_thread_handle(tid: u32, pid: u32, process_name: &str) -> Option<ThreadHandle> {
-    // Open required r_limited_handle
     let r_limited_request = unsafe { OpenThread(THREAD_QUERY_LIMITED_INFORMATION, false, tid) };
     let Some(r_limited_handle) = r_limited_request.ok() else {
         let error_code = unsafe { GetLastError().0 };
@@ -289,7 +288,7 @@ fn try_open_thread(pid: u32, tid: u32, process_name: &str, access: THREAD_ACCESS
         Ok(handle) => {
             if handle.is_invalid() {
                 // if is_new_error(pid, tid, process_name, Operation::InvalidHandle, internal_op_code) {}
-                HANDLE::default() // Return invalid handle
+                HANDLE::default()
             } else {
                 handle
             }
@@ -297,7 +296,7 @@ fn try_open_thread(pid: u32, tid: u32, process_name: &str, access: THREAD_ACCESS
         Err(_) => {
             // let error_code = unsafe { GetLastError().0 };
             // if is_new_error(pid, tid, process_name, Operation::OpenThread, error_code) {}
-            HANDLE::default() // Return invalid handle
+            HANDLE::default()
         }
     }
 }
@@ -427,7 +426,6 @@ pub fn mask_from_cpusetids(cpuids: &[u32]) -> usize {
     mask
 }
 
-/// Filters CPU indices to only those allowed by the affinity mask.
 pub fn filter_indices_by_mask(cpu_indices: &[u32], affinity_mask: usize) -> List<[u32; CONSUMER_CPUS]> {
     cpu_indices
         .iter()

@@ -232,7 +232,7 @@
     cpu_aliases: &HashMap<String, List<[u32; CONSUMER_CPUS]>>,
     errors: &mut Vec<String>,
 ) -> List<[u32; CONSUMER_CPUS]> 
-- [L244:251]fn collect_members(text: &str, members: &mut Vec<String>) 
+- [L244:250]fn collect_members(text: &str, members: &mut Vec<String>) 
 - [L253:293]fn parse_constant(name: &str, value: &str, line_number: usize, result: &mut ConfigResult) 
 - [L295:315]fn parse_alias(
     name: &str,
@@ -247,7 +247,7 @@
     cpu_aliases: &HashMap<String, List<[u32; CONSUMER_CPUS]>>,
     errors: &mut Vec<String>,
 ) -> Vec<IdealProcessorRule> 
-- [L388:420]fn collect_group_block(lines: &[String], start_index: usize, first_line_content: &str) -> Option<(Vec<String>, Option<String>, usize)> 
+- [L388:398]fn collect_group_block(lines: &[String], start_index: usize, first_line_content: &str) -> Option<(Vec<String>, Option<String>, usize)> 
 - [L422:750]fn parse_and_insert_rules(
     members: &[String],
     rule_parts: &[&str],
@@ -255,7 +255,7 @@
     cpu_aliases: &HashMap<String, List<[u32; CONSUMER_CPUS]>>,
     result: &mut ConfigResult,
 ) 
-- [L752:884]fn read_config<P: AsRef<Path>>(path: P) -> ConfigResult 
+- [L752:838]fn read_config<P: AsRef<Path>>(path: P) -> ConfigResult 
 - [L886:897]fn read_bleack_list<P: AsRef<Path>>(path: P) -> Result<Vec<String>> 
 - [L899:903]fn read_utf16le_file(path: &str) -> Result<String> 
 - [L905:909]fn parse_mask(s: &str) -> usize 

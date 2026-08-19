@@ -9,6 +9,8 @@ use proc_governor::{
         ConfigResult, ProcessLevelConfig, ThreadLevelConfig, convert, hotreload_blacklist, hotreload_config, read_bleack_list, read_config,
         sort_and_group_config,
     },
+    config3,
+    engine3::{self, Engine},
     event_trace::EtwProcessMonitor,
     get_dust_bin_mod, get_fail_find_set, get_local_time, get_logger, get_logger_find, get_pid_map_fail_entry_set, get_use_console,
     job_object::JobObjectManager,
@@ -16,6 +18,7 @@ use proc_governor::{
     logging::{log_message, log_process_find, log_pure_message, log_to_find, purge_fail_map},
     process::{PID_TO_PROCESS_MAP, ProcessEntry, ProcessSnapshot, SNAPSHOT_BUFFER},
     scheduler::PrimeThreadScheduler,
+    topology,
     winapi::{
         drop_module_cache, enable_debug_privilege, enable_inc_base_priority_privilege, get_process_handle, is_affinity_unset,
         is_running_as_admin, request_uac_elevation, set_timer_resolution, terminate_child_processes,
@@ -129,6 +132,9 @@ fn apply_config(
     name: &&str,
     process_level_config: &ProcessLevelConfig,
     process: &ProcessEntry,
+    runtime3: Option<&engine3::Runtime3>,
+    ledger: Option<&engine3::ledger::CoreLedger>,
+    engine3_state: &mut Engine,
 ) {
     let mut result = ApplyConfigResult::new();
     let threads_cache: OnceCell<HashMap<u32, SYSTEM_THREAD_INFORMATION>> = OnceCell::new();
@@ -147,6 +153,19 @@ fn apply_config(
             cli.dry_run,
             &mut result,
         );
+        thread_level_applied.push(*pid);
+    }
+    // v3: thread-level dispatch goes to engine3 pools INSTEAD of the v2
+    // prime/ideal path (DESIGN_V3.md step 4). The translated ConfigResult
+    // carries no thread_level_configs for v3, so the block above never runs
+    // for a v3 file. The guard mirrors the v2 one: a pid already applied in
+    // this iteration must not be re-decided (cycle deltas would read as 0).
+    if let (Some(rt), Some(lg)) = (runtime3, ledger)
+        && !thread_level_applied.contains(pid)
+        && let Some(rule) = rt.rule_for(name)
+        && (!rule.pools.is_empty() || rule.track != 0)
+    {
+        engine3::apply_rule(*pid, name, rule, rt, lg, engine3_state, threads(), cli.dry_run, &mut result);
         thread_level_applied.push(*pid);
     }
     process_level_applied.push(*pid);
@@ -318,17 +337,51 @@ fn main() -> windows::core::Result<()> {
         convert(cli.in_file_name, cli.out_file_name);
         return Ok(());
     }
+    if cli.migrate_mode {
+        // v2 -> v3 file translation; the v2 runtime is untouched (step 3).
+        config3::migrate(cli.in_file_name, cli.out_file_name);
+        return Ok(());
+    }
     if cli.autogroup_mode {
         sort_and_group_config(cli.in_file_name, cli.out_file_name);
         return Ok(());
     }
-
-    *get_dust_bin_mod!() = cli.skip_log_before_elevation;
-    let mut configs = read_config(&cli.config_file_name);
-    configs.print_report();
-    if !configs.errors.is_empty() || cli.validate_mode {
+    if cli.topology_mode {
+        // pure info tool: runs before config load, elevation, and privileges
+        topology::print_report();
         return Ok(());
     }
+    if cli.validate_mode && config3::is_v3_file(&cli.config_file_name) {
+        // v3 configs are only parsed and reported here; the engine does not
+        // consume them yet (DESIGN_V3.md step 4).
+        config3::validate_file(&cli.config_file_name);
+        return Ok(());
+    }
+
+    *get_dust_bin_mod!() = cli.skip_log_before_elevation;
+    // v3 files take the engine3 path: engine3::load parses, reports, and
+    // translates process-level fields into the legacy ConfigResult, while
+    // thread-level work is dispatched to engine3 pools in the loop. The v2
+    // parser never sees a v3 file (and vice versa).
+    let mut runtime3: Option<engine3::Runtime3> = None;
+    let mut configs = if config3::is_v3_file(&cli.config_file_name) {
+        match engine3::load(&cli.config_file_name) {
+            Ok(loaded) => {
+                runtime3 = Some(loaded.runtime);
+                loaded.configs
+            }
+            // load already printed the parse report; validate_mode for v3
+            // returned even earlier.
+            Err(_) => return Ok(()),
+        }
+    } else {
+        let configs = read_config(&cli.config_file_name);
+        configs.print_report();
+        if !configs.errors.is_empty() || cli.validate_mode {
+            return Ok(());
+        }
+        configs
+    };
     let mut blacklist = if let Some(ref bf) = cli.blacklist_file_name {
         read_bleack_list(bf).unwrap_or_default()
     } else {
@@ -398,6 +451,9 @@ fn main() -> windows::core::Result<()> {
     // both-level apply exists to reduce get_threads' enumeration and merge logs for a same process
     let mut process_level_pending: List<[u32; PENDING]> = List::new();
     let mut prime_core_scheduler = PrimeThreadScheduler::new(configs.constants.clone());
+    // engine3 state exists for v2 runs too but stays empty; all
+    // v3-vs-v2 dispatch below keys off runtime3, never off engine emptiness.
+    let mut engine3_state = Engine::new(runtime3.as_ref().map(|rt| rt.hyst).unwrap_or_default());
     let mut job_manager = JobObjectManager::new();
 
     while should_continue {
@@ -414,7 +470,14 @@ fn main() -> windows::core::Result<()> {
             }
             Ok(processes) => {
                 let pids_and_names: List<[(u32, &str); PIDS]> = processes.pid_to_process.values().map(|p| (p.pid(), p.get_name())).collect();
+                // The ledger is pure derived state (rules x live pids x
+                // topology), rebuilt every loop so a process exit frees its
+                // cores with zero incremental bookkeeping (ledger.rs docs).
+                let ledger = runtime3
+                    .as_ref()
+                    .map(|rt| engine3::build_ledger(&rt.rules, &rt.topo, &pids_and_names));
                 prime_core_scheduler.reset_alive();
+                engine3_state.reset_alive();
                 for (grade, graded_process_level_configs) in &configs.process_level_configs {
                     // process_level_pending dont respect grade being applied just in time
                     // retain for less iterations
@@ -436,6 +499,9 @@ fn main() -> windows::core::Result<()> {
                                         name,
                                         process_level_config,
                                         process,
+                                        runtime3.as_ref(),
+                                        ledger.as_ref(),
+                                        &mut engine3_state,
                                     );
                                     true
                                 } else {
@@ -449,7 +515,9 @@ fn main() -> windows::core::Result<()> {
                     // fallback of cli flag -no_etw, and processes launched before this project's process's running
                     if !full_process_level_match
                         && (!current_loop.is_multiple_of(*grade)
-                            || (prime_core_scheduler.pid_to_process_stats.is_empty() && event_trace_receiver.is_some()))
+                            || (prime_core_scheduler.pid_to_process_stats.is_empty()
+                                && engine3_state.is_empty()
+                                && event_trace_receiver.is_some()))
                     {
                         continue;
                     }
@@ -473,6 +541,9 @@ fn main() -> windows::core::Result<()> {
                                 name,
                                 process_level_config,
                                 process,
+                                runtime3.as_ref(),
+                                ledger.as_ref(),
+                                &mut engine3_state,
                             );
                         }
                     }
@@ -515,7 +586,39 @@ fn main() -> windows::core::Result<()> {
                     }
                 }
 
-                if event_trace_receiver.is_none() || !prime_core_scheduler.pid_to_process_stats.is_empty() {
+                // engine3 counterpart of the thread-level loop above: the
+                // both-level apply only runs for processes newly matched at
+                // process level, so subsequent grade loops re-decide pools
+                // here. Pids enter engine3_state through the both-level
+                // apply, exactly like v2's scheduler state.
+                if !engine3_state.is_empty()
+                    && let (Some(rt), Some(lg)) = (runtime3.as_ref(), ledger.as_ref())
+                {
+                    for (pid, name) in &pids_and_names {
+                        let Some(rule) = rt.rule_for(name) else {
+                            continue;
+                        };
+                        // reset_alive() runs each iter, so non-grade loops
+                        // must keep tracked pids alive (v2's guarded
+                        // set_alive pattern, engine3's touch_alive).
+                        if !current_loop.is_multiple_of(rule.every) {
+                            engine3_state.touch_alive(*pid);
+                            continue;
+                        }
+                        if thread_level_applied.contains(pid) || (rule.pools.is_empty() && rule.track == 0) {
+                            continue;
+                        }
+                        let Some(process) = processes.pid_to_process.get(pid) else {
+                            continue;
+                        };
+                        let mut result = ApplyConfigResult::new();
+                        let threads_map = process.get_threads();
+                        engine3::apply_rule(*pid, name, rule, rt, lg, &mut engine3_state, &threads_map, cli.dry_run, &mut result);
+                        log_apply_results(pid, &name.to_string(), result);
+                    }
+                }
+
+                if event_trace_receiver.is_none() || !prime_core_scheduler.pid_to_process_stats.is_empty() || !engine3_state.is_empty() {
                     // fallback of cli flag -no_etw or threal_level tracking, resource cleanup and state update
                     let dead_pids: List<[u32; PENDING]> = prime_core_scheduler
                         .pid_to_process_stats
@@ -524,6 +627,14 @@ fn main() -> windows::core::Result<()> {
                         .collect();
                     dead_pids.into_iter().for_each(|pid| {
                         prime_core_scheduler.drop_process_by_pid(&pid);
+                    });
+                    let dead_pids3: List<[u32; PENDING]> = engine3_state
+                        .pids
+                        .iter()
+                        .filter_map(|(pid, state)| if !state.alive { Some(*pid) } else { None })
+                        .collect();
+                    dead_pids3.into_iter().for_each(|pid| {
+                        engine3_state.drop_process_by_pid(pid);
                     });
                     purge_fail_map(&pids_and_names);
                     process_level_applied.retain(|pid| pids_and_names.iter().any(|(p, _)| p == pid));
@@ -550,7 +661,8 @@ fn main() -> windows::core::Result<()> {
         full_process_level_match = false;
         if should_continue {
             let mut etw_sleep = false;
-            if prime_core_scheduler.pid_to_process_stats.is_empty()// thread-level config needs to track threading performance
+            if prime_core_scheduler.pid_to_process_stats.is_empty() // thread-level config needs to track threading performance
+                && engine3_state.is_empty()
                 && !cli.continuous_process_level_apply
                 && let Some(ref event_trace_receiver) = event_trace_receiver
             {
@@ -596,17 +708,35 @@ fn main() -> windows::core::Result<()> {
             process_level_applied.dedup();
             thread_level_applied.clear();
             process_level_pending.dedup();
-            hotreload_config(
-                &cli,
-                &mut configs,
-                &mut last_config_mod_time,
-                &mut prime_core_scheduler,
-                &mut process_level_applied,
-                &mut full_process_level_match,
-            );
             hotreload_blacklist(&cli, &mut blacklist, &mut last_blacklist_mod_time);
+            if runtime3.is_some() {
+                // v3 files reload through engine3 (full engine state reset);
+                // the v2 hotreload path must not run for them.
+                engine3::hotreload(
+                    &cli,
+                    &mut configs,
+                    &mut runtime3,
+                    &mut engine3_state,
+                    &mut last_config_mod_time,
+                    &mut process_level_applied,
+                    &mut full_process_level_match,
+                );
+            } else {
+                hotreload_config(
+                    &cli,
+                    &mut configs,
+                    &mut last_config_mod_time,
+                    &mut prime_core_scheduler,
+                    &mut process_level_applied,
+                    &mut full_process_level_match,
+                );
+            }
         }
     }
+    // Bounded -loop runs usually end before any tracked pid exits, so this
+    // sweep is the only place their track=N report can be observed (v2 only
+    // reports on process death). A no-op for v2 runs (empty engine).
+    engine3_state.shutdown_reports();
     if let Some(mut event_trace_monitor) = event_trace_monitor {
         event_trace_monitor.stop();
         log!("ETW process monitor stopped");

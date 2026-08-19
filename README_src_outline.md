@@ -29,14 +29,14 @@
     process_handle: &ProcessHandle,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L133:159]fn apply_job_object_affinity(
+- [L133:165]fn apply_job_object_affinity(
     pid: u32,
     config: &ProcessLevelConfig,
     dry_run: bool,
     job_manager: &mut JobObjectManager,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L161:237]fn apply_affinity<'a>(
+- [L167:243]fn apply_affinity<'a>(
     pid: u32,
     config: &ProcessLevelConfig,
     dry_run: bool,
@@ -45,7 +45,7 @@
     threads: &impl Fn() -> &'a HashMap<u32, SYSTEM_THREAD_INFORMATION>,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L239:322]fn reset_thread_ideal_processors<'a>(
+- [L245:328]fn reset_thread_ideal_processors<'a>(
     pid: u32,
     config: &ProcessLevelConfig,
     dry_run: bool,
@@ -53,7 +53,7 @@
     threads: &impl Fn() -> &'a HashMap<u32, SYSTEM_THREAD_INFORMATION>,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L324:427]fn apply_process_default_cpuset<'a>(
+- [L330:433]fn apply_process_default_cpuset<'a>(
     pid: u32,
     config: &ProcessLevelConfig,
     dry_run: bool,
@@ -61,28 +61,28 @@
     threads: &impl Fn() -> &'a HashMap<u32, SYSTEM_THREAD_INFORMATION>,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L429:515]fn apply_io_priority(
+- [L435:521]fn apply_io_priority(
     pid: u32,
     config: &ProcessLevelConfig,
     dry_run: bool,
     process_handle: &ProcessHandle,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L517:604]fn apply_memory_priority(
+- [L523:610]fn apply_memory_priority(
     pid: u32,
     config: &ProcessLevelConfig,
     dry_run: bool,
     process_handle: &ProcessHandle,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L606:721]fn prefetch_all_thread_cycles<'a>(
+- [L612:727]fn prefetch_all_thread_cycles<'a>(
     pid: u32,
     config: &ThreadLevelConfig,
     threads: &impl Fn() -> &'a HashMap<u32, SYSTEM_THREAD_INFORMATION>,
     prime_scheduler: &mut PrimeThreadScheduler,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L723:811]fn apply_prime_threads<'a>(
+- [L729:817]fn apply_prime_threads<'a>(
     pid: u32,
     config: &ThreadLevelConfig,
     dry_run: bool,
@@ -92,13 +92,13 @@
     prime_core_scheduler: &mut PrimeThreadScheduler,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L813:827]fn apply_prime_threads_select(
+- [L819:833]fn apply_prime_threads_select(
     pid: u32,
     prime_count: usize,
     tid_with_delta_cycles: &mut [(u32, u64, bool)],
     prime_core_scheduler: &mut PrimeThreadScheduler,
 ) 
-- [L829:974]fn apply_prime_threads_promote(
+- [L835:980]fn apply_prime_threads_promote(
     pid: u32,
     config: &ThreadLevelConfig,
     current_mask: &mut usize,
@@ -106,7 +106,7 @@
     prime_core_scheduler: &mut PrimeThreadScheduler,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L976:1069]fn apply_prime_threads_demote<'a>(
+- [L982:1075]fn apply_prime_threads_demote<'a>(
     pid: u32,
     config: &ThreadLevelConfig,
     threads: &impl Fn() -> &'a HashMap<u32, SYSTEM_THREAD_INFORMATION>,
@@ -114,7 +114,7 @@
     prime_core_scheduler: &mut PrimeThreadScheduler,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L1071:1348]fn apply_ideal_processors<'a>(
+- [L1077:1354]fn apply_ideal_processors<'a>(
     pid: u32,
     config: &ThreadLevelConfig,
     dry_run: bool,
@@ -122,18 +122,20 @@
     prime_scheduler: &mut PrimeThreadScheduler,
     apply_config_result: &mut ApplyConfigResult,
 ) 
-- [L1350:1363]fn update_thread_stats(pid: u32, prime_scheduler: &mut PrimeThreadScheduler) 
+- [L1356:1369]fn update_thread_stats(pid: u32, prime_scheduler: &mut PrimeThreadScheduler) 
 
 ## src/cli.rs
-- [L4:28]struct CliArgs {
+- [L4:30]struct CliArgs {
     pub interval_ms: u32,
     pub help_mode: bool,
     pub help_all_mode: bool,
     pub convert_mode: bool,
+    pub migrate_mode: bool,
     pub autogroup_mode: bool,
     pub find_mode: bool,
     pub validate_mode: bool,
     pub process_logs_mode: bool,
+    pub topology_mode: bool,
     pub dry_run: bool,
     pub config_file_name: String,
     pub blacklist_file_name: Option<String>,
@@ -149,14 +151,15 @@
     pub no_etw: bool,
     pub continuous_process_level_apply: bool,
 }
-- [L30]impl CliArgs
-  - [L31:37]fn new() -> Self 
-- [L40:127]fn parse_args(args: &[String], cli: &mut CliArgs) -> Result<()> 
-- [L129:155]fn print_help() 
-- [L157:207]fn print_cli_help() 
-- [L209:319]fn get_config_help_lines() -> Vec<&'static str> 
-- [L321:325]fn print_config_help() 
-- [L327:332]fn print_help_all() 
+- [L32]impl CliArgs
+  - [L33:39]fn new() -> Self 
+- [L42:137]fn parse_args(args: &[String], cli: &mut CliArgs) -> Result<()> 
+- [L139:167]fn print_help() 
+- [L169:221]fn print_cli_help() 
+- [L223:315]fn get_config_help_lines() -> Vec<&'static str> 
+- [L317:403]fn get_v2_config_help_lines() -> Vec<&'static str> 
+- [L405:409]fn print_config_help() 
+- [L411:416]fn print_help_all() 
 
 ## src/collections.rs
 - [L4:4]type HashMap<K, V> = FxHashMap<K, V>;
@@ -248,21 +251,21 @@
     errors: &mut Vec<String>,
 ) -> Vec<IdealProcessorRule> 
 - [L388:398]fn collect_group_block(lines: &[String], start_index: usize, first_line_content: &str) -> Option<(Vec<String>, Option<String>, usize)> 
-- [L422:750]fn parse_and_insert_rules(
+- [L422:749]fn parse_and_insert_rules(
     members: &[String],
     rule_parts: &[&str],
     line_number: usize,
     cpu_aliases: &HashMap<String, List<[u32; CONSUMER_CPUS]>>,
     result: &mut ConfigResult,
 ) 
-- [L752:838]fn read_config<P: AsRef<Path>>(path: P) -> ConfigResult 
-- [L886:897]fn read_bleack_list<P: AsRef<Path>>(path: P) -> Result<Vec<String>> 
-- [L899:903]fn read_utf16le_file(path: &str) -> Result<String> 
-- [L905:909]fn parse_mask(s: &str) -> usize 
-- [L911:1074]fn convert(in_file: Option<String>, out_file: Option<String>) 
-- [L1076:1288]fn sort_and_group_config(in_file: Option<String>, out_file: Option<String>) 
-- [L1290:1312]fn hotreload_blacklist(cli: &CliArgs, blacklist: &mut Vec<String>, last_blacklist_mod_time: &mut Option<std::time::SystemTime>) 
-- [L1314:1347]fn hotreload_config(
+- [L751:837]fn read_config<P: AsRef<Path>>(path: P) -> ConfigResult 
+- [L885:896]fn read_bleack_list<P: AsRef<Path>>(path: P) -> Result<Vec<String>> 
+- [L898:902]fn read_utf16le_file(path: &str) -> Result<String> 
+- [L904:908]fn parse_mask(s: &str) -> usize 
+- [L910:1073]fn convert(in_file: Option<String>, out_file: Option<String>) 
+- [L1075:1287]fn sort_and_group_config(in_file: Option<String>, out_file: Option<String>) 
+- [L1289:1311]fn hotreload_blacklist(cli: &CliArgs, blacklist: &mut Vec<String>, last_blacklist_mod_time: &mut Option<std::time::SystemTime>) 
+- [L1313:1346]fn hotreload_config(
     cli: &CliArgs,
     configs: &mut ConfigResult,
     last_config_mod_time: &mut Option<std::time::SystemTime>,
@@ -301,7 +304,7 @@
 }
 - [L41]impl JobObjectManager
   - [L42:44]fn new() -> Self 
-  - [L46:164]fn get_or_create_job(
+  - [L46:166]fn get_or_create_job(
         &mut self,
         spec: &str,
         cpu_indices: &[u32],
@@ -309,30 +312,26 @@
         process_name: &str,
         errors: &mut Vec<String>,
     ) -> Option<HANDLE> 
-  - [L166:237]fn assign_process(
-        &mut self,
-        pid: u32,
-        spec: &str,
-        cpu_indices: &[u32],
-        process_name: &str,
-        errors: &mut Vec<String>,
-    ) -> bool 
-- [L240]impl Drop for JobObjectManager
-  - [L241:247]fn drop(&mut self) 
+  - [L168:236]fn assign_process(&mut self, pid: u32, spec: &str, cpu_indices: &[u32], process_name: &str, errors: &mut Vec<String>) -> bool 
+- [L239]impl Drop for JobObjectManager
+  - [L240:246]fn drop(&mut self) 
 
 ## src/lib.rs
 - [L1:1]mod apply;
 - [L2:2]mod cli;
 - [L3:3]mod collections;
 - [L4:4]mod config;
-- [L5:5]mod error_codes;
-- [L6:6]mod event_trace;
-- [L7:7]mod job_object;
-- [L8:8]mod logging;
-- [L9:9]mod priority;
-- [L10:10]mod process;
-- [L11:11]mod scheduler;
-- [L12:12]mod winapi;
+- [L5:5]mod config3;
+- [L6:6]mod engine3;
+- [L7:7]mod error_codes;
+- [L8:8]mod event_trace;
+- [L9:9]mod job_object;
+- [L10:10]mod logging;
+- [L11:11]mod priority;
+- [L12:12]mod process;
+- [L13:13]mod scheduler;
+- [L14:14]mod topology;
+- [L15:15]mod winapi;
 
 ## src/logging.rs
 - [L12:12]static FINDS_SET: Lazy<Mutex<HashSet<String>>> = Lazy::new(|| Mutex::new(HashSet::default()));
@@ -384,7 +383,7 @@
 - [L217:226]fn log_process_find(process_name: &str) 
 
 ## src/main.rs
-- [L48:73]fn apply_process_level<'a>(
+- [L51:76]fn apply_process_level<'a>(
     pid: u32,
     config: &ProcessLevelConfig,
     threads: &impl Fn() -> &'a HashMap<u32, SYSTEM_THREAD_INFORMATION>,
@@ -392,7 +391,7 @@
     job_manager: &mut JobObjectManager,
     apply_configs: &mut ApplyConfigResult,
 ) 
-- [L75:116]fn apply_thread_level<'a>(
+- [L78:119]fn apply_thread_level<'a>(
     pid: u32,
     config: &ThreadLevelConfig,
     prime_core_scheduler: &mut PrimeThreadScheduler,
@@ -401,7 +400,7 @@
     dry_run: bool,
     apply_configs: &mut ApplyConfigResult,
 ) 
-- [L118:154]fn apply_config(
+- [L121:173]fn apply_config(
     cli: &CliArgs,
     configs: &ConfigResult,
     prime_core_scheduler: &mut PrimeThreadScheduler,
@@ -413,11 +412,14 @@
     name: &&str,
     process_level_config: &ProcessLevelConfig,
     process: &ProcessEntry,
+    runtime3: Option<&engine3::Runtime3>,
+    ledger: Option<&engine3::ledger::CoreLedger>,
+    engine3_state: &mut Engine,
 ) 
-- [L156:170]fn log_apply_results(pid: &u32, name: &String, result: ApplyConfigResult) 
-- [L172:264]fn process_logs(configs: &ConfigResult, blacklist: &[String], logs_path: Option<&str>, output_file: Option<&str>) 
-- [L266:303]fn process_find(cli: &CliArgs, configs: &ConfigResult, blacklist: &[String]) -> Result<(), windows::core::Error> 
-- [L305:615]fn main() -> windows::core::Result<()> 
+- [L175:189]fn log_apply_results(pid: &u32, name: &String, result: ApplyConfigResult) 
+- [L191:283]fn process_logs(configs: &ConfigResult, blacklist: &[String], logs_path: Option<&str>, output_file: Option<&str>) 
+- [L285:322]fn process_find(cli: &CliArgs, configs: &ConfigResult, blacklist: &[String]) -> Result<(), windows::core::Error> 
+- [L324:745]fn main() -> windows::core::Result<()> 
 
 ## src/priority.rs
 - [L7:16]enum ProcessPriority {
@@ -565,52 +567,84 @@
   - [L291:306]fn new(process_id: u32) -> Self 
 - [L309]impl Default for ThreadStats
   - [L310:312]fn default() -> Self 
-- [L314:318]fn format_100ns(time: i64) -> String 
-- [L320:327]fn format_filetime(time: i64) -> String 
+
+## src/topology.rs
+- [L14:18]enum CoreClass {
+    P,
+    E,
+}
+- [L20:27]struct PhysCore {
+    pub logical_indices: Vec<u32>,
+    pub efficiency_class: u8,
+    pub class: CoreClass,
+    pub group: u16,
+}
+- [L29:34]struct Topology {
+    pub logical_count: u32,
+    pub groups: u16,
+    pub cores: Vec<PhysCore>,
+}
+- [L36:43]struct RawCore {
+    logical_indices: Vec<u32>,
+    efficiency_class: u8,
+    group: u16,
+}
+- [L45]impl Topology
+  - [L46:61]fn detect() -> Topology 
+  - [L63:66]fn pcores(&self) -> Vec<u32> 
+  - [L68:72]fn ecores(&self) -> Vec<u32> 
+  - [L74:77]fn all(&self) -> Vec<u32> 
+  - [L79:88]fn indices_of(&self, class: CoreClass) -> Vec<u32> 
+- [L91:119]fn finish(logical_count: u32, entries: &[(u16, u8)], raw: Vec<RawCore>) -> Topology 
+- [L121:134]fn fallback(logical_count: u32, entries: &[(u16, u8)]) -> Topology 
+- [L136:192]fn detect_cores(entries: &[(u16, u8)]) -> Option<Vec<RawCore>> 
+- [L194:227]fn print_report() 
 
 ## src/winapi.rs
-- [L64:68]struct CpuSetData {
+- [L64:69]struct CpuSetData {
     id: u32,
+    group: u16,
     logical_processor_index: u8,
 }
-- [L70:77]struct ProcessHandle {
+- [L71:78]struct ProcessHandle {
     pub r_limited_handle: HANDLE,
     pub r_handle: Option<HANDLE>,
     pub w_limited_handle: HANDLE,
     pub w_handle: Option<HANDLE>,
 }
-- [L79]impl Drop for ProcessHandle
-  - [L80:95]fn drop(&mut self) 
-- [L98:197]fn get_process_handle(pid: u32, process_name: &str) -> Option<ProcessHandle> 
-- [L199:206]struct ThreadHandle {
+- [L80]impl Drop for ProcessHandle
+  - [L81:96]fn drop(&mut self) 
+- [L99:198]fn get_process_handle(pid: u32, process_name: &str) -> Option<ProcessHandle> 
+- [L200:207]struct ThreadHandle {
     pub r_limited_handle: HANDLE,
     pub r_handle: HANDLE,
     pub w_limited_handle: HANDLE,
     pub w_handle: HANDLE,
 }
-- [L208]impl Drop for ThreadHandle
-  - [L209:228]fn drop(&mut self) 
-- [L231:272]fn get_thread_handle(tid: u32, pid: u32, process_name: &str) -> Option<ThreadHandle> 
-- [L274:302]fn try_open_thread(pid: u32, tid: u32, process_name: &str, access: THREAD_ACCESS_RIGHTS, internal_op_code: u32) -> HANDLE 
-- [L313:313]static CPU_SET_INFORMATION: Lazy<Mutex<Vec<CpuSetData>>> = Lazy::new(|| {
-- [L354:356]fn get_cpu_set_information() -> &'static Mutex<Vec<CpuSetData>> 
-- [L358:375]fn cpusetids_from_indices(cpu_indices: &[u32]) -> List<[u32; CONSUMER_CPUS]> 
-- [L377:391]fn cpusetids_from_mask(mask: usize) -> List<[u32; CONSUMER_CPUS]> 
-- [L393:409]fn indices_from_cpusetids(cpuids: &[u32]) -> List<[u32; CONSUMER_CPUS]> 
-- [L411:427]fn mask_from_cpusetids(cpuids: &[u32]) -> usize 
-- [L429:435]fn filter_indices_by_mask(cpu_indices: &[u32], affinity_mask: usize) -> List<[u32; CONSUMER_CPUS]> 
-- [L437:466]fn is_running_as_admin() -> bool 
-- [L468:501]fn request_uac_elevation(console: bool) -> io::Result<()> 
-- [L503:546]fn enable_debug_privilege(no_debug_priv: bool) 
-- [L548:590]fn enable_inc_base_priority_privilege(no_inc_base_priority: bool) 
-- [L592:644]fn is_affinity_unset(pid: u32, process_name: &str) -> bool 
-- [L646:665]fn get_thread_start_address(thread_handle: HANDLE) -> usize 
-- [L667:678]fn set_thread_ideal_processor_ex(thread_handle: HANDLE, group: u16, number: u8) -> Result<PROCESSOR_NUMBER, Error> 
-- [L680:686]fn get_thread_ideal_processor_ex(thread_handle: HANDLE) -> Result<PROCESSOR_NUMBER, Error> 
-- [L689:689]static MODULE_CACHE: Lazy<Mutex<HashMap<u32, Vec<(usize, usize, String)>>>> = Lazy::new(|| Mutex::new(HashMap::default()));
-- [L691:717]fn resolve_address_to_module(pid: u32, address: usize) -> String 
-- [L719:722]fn drop_module_cache(pid: u32) 
-- [L724:774]fn terminate_child_processes() 
-- [L776:829]fn enumerate_process_modules(pid: u32) -> Vec<(usize, usize, String)> 
-- [L831:848]fn set_timer_resolution(cli: &CliArgs) 
+- [L209]impl Drop for ThreadHandle
+  - [L210:229]fn drop(&mut self) 
+- [L232:273]fn get_thread_handle(tid: u32, pid: u32, process_name: &str) -> Option<ThreadHandle> 
+- [L275:303]fn try_open_thread(pid: u32, tid: u32, process_name: &str, access: THREAD_ACCESS_RIGHTS, internal_op_code: u32) -> HANDLE 
+- [L315:315]static CPU_SET_INFORMATION: Lazy<Mutex<Vec<CpuSetData>>> = Lazy::new(|| {
+- [L356:358]fn get_cpu_set_information() -> &'static Mutex<Vec<CpuSetData>> 
+- [L360:374]fn cpuset_group_and_indices() -> Vec<(u16, u8)> 
+- [L376:393]fn cpusetids_from_indices(cpu_indices: &[u32]) -> List<[u32; CONSUMER_CPUS]> 
+- [L395:409]fn cpusetids_from_mask(mask: usize) -> List<[u32; CONSUMER_CPUS]> 
+- [L411:427]fn indices_from_cpusetids(cpuids: &[u32]) -> List<[u32; CONSUMER_CPUS]> 
+- [L429:445]fn mask_from_cpusetids(cpuids: &[u32]) -> usize 
+- [L447:453]fn filter_indices_by_mask(cpu_indices: &[u32], affinity_mask: usize) -> List<[u32; CONSUMER_CPUS]> 
+- [L455:484]fn is_running_as_admin() -> bool 
+- [L486:519]fn request_uac_elevation(console: bool) -> io::Result<()> 
+- [L521:564]fn enable_debug_privilege(no_debug_priv: bool) 
+- [L566:608]fn enable_inc_base_priority_privilege(no_inc_base_priority: bool) 
+- [L610:662]fn is_affinity_unset(pid: u32, process_name: &str) -> bool 
+- [L664:683]fn get_thread_start_address(thread_handle: HANDLE) -> usize 
+- [L685:696]fn set_thread_ideal_processor_ex(thread_handle: HANDLE, group: u16, number: u8) -> Result<PROCESSOR_NUMBER, Error> 
+- [L698:704]fn get_thread_ideal_processor_ex(thread_handle: HANDLE) -> Result<PROCESSOR_NUMBER, Error> 
+- [L707:707]static MODULE_CACHE: Lazy<Mutex<HashMap<u32, Vec<(usize, usize, String)>>>> = Lazy::new(|| Mutex::new(HashMap::default()));
+- [L709:735]fn resolve_address_to_module(pid: u32, address: usize) -> String 
+- [L737:740]fn drop_module_cache(pid: u32) 
+- [L742:792]fn terminate_child_processes() 
+- [L794:847]fn enumerate_process_modules(pid: u32) -> Vec<(usize, usize, String)> 
+- [L849:866]fn set_timer_resolution(cli: &CliArgs) 
 

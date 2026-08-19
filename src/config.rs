@@ -1,5 +1,5 @@
 use crate::{
-    cli::{CliArgs, get_config_help_lines},
+    cli::{CliArgs, get_v2_config_help_lines},
     collections::{CONSUMER_CPUS, HashMap, HashSet, List, PIDS},
     log,
     logging::{log_message, log_to_find},
@@ -449,8 +449,7 @@ fn parse_and_insert_rules(
     }
 
     let job_affinity_spec = rule_parts[1].trim().to_string();
-    let job_object_affinity_cpus =
-        resolve_cpu_spec(rule_parts[1], "job_affinity", line_number, cpu_aliases, &mut result.errors);
+    let job_object_affinity_cpus = resolve_cpu_spec(rule_parts[1], "job_affinity", line_number, cpu_aliases, &mut result.errors);
 
     let affinity_cpus = resolve_cpu_spec(rule_parts[2], "affinity", line_number, cpu_aliases, &mut result.errors);
 
@@ -942,7 +941,7 @@ pub fn convert(in_file: Option<String>, out_file: Option<String>) {
 
     let mut output_lines: Vec<String> = Vec::new();
 
-    for help_line in get_config_help_lines() {
+    for help_line in get_v2_config_help_lines() {
         output_lines.push(help_line.to_string());
     }
     output_lines.push(String::new());

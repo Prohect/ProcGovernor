@@ -32,7 +32,11 @@ fn main() {
         }
     } else {
         // On Unix-like systems, use sh
-        match Command::new("sh").arg("-c").arg("./scripts/generate_outline.sh > README_src_outline.md").status() {
+        match Command::new("sh")
+            .arg("-c")
+            .arg("./scripts/generate_outline.sh > README_src_outline.md")
+            .status()
+        {
             Ok(s) if s.success() => {}
             Ok(s) => eprintln!("cargo:warning=generate_outline.sh failed with exit code {:?}", s.code()),
             Err(e) => eprintln!("cargo:warning=Failed to execute generate_outline.sh: {:?}", e),

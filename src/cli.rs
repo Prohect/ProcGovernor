@@ -7,10 +7,12 @@ pub struct CliArgs {
     pub help_mode: bool,
     pub help_all_mode: bool,
     pub convert_mode: bool,
+    pub migrate_mode: bool,
     pub autogroup_mode: bool,
     pub find_mode: bool,
     pub validate_mode: bool,
     pub process_logs_mode: bool,
+    pub topology_mode: bool,
     pub dry_run: bool,
     pub config_file_name: String,
     pub blacklist_file_name: Option<String>,
@@ -56,6 +58,9 @@ pub fn parse_args(args: &[String], cli: &mut CliArgs) -> Result<()> {
             "-convert" => {
                 cli.convert_mode = true;
             }
+            "-migrate" => {
+                cli.migrate_mode = true;
+            }
             "-autogroup" => {
                 cli.autogroup_mode = true;
             }
@@ -68,6 +73,11 @@ pub fn parse_args(args: &[String], cli: &mut CliArgs) -> Result<()> {
             }
             "-processlogs" => {
                 cli.process_logs_mode = true;
+            }
+            "-topology" => {
+                cli.topology_mode = true;
+                // pure info tool: console output is the whole point
+                *get_use_console!() = true;
             }
             "-dryrun" | "-dry-run" | "--dry-run" => {
                 cli.dry_run = true;
@@ -146,9 +156,11 @@ pub fn print_help() {
 
     Modes:
       -validate            validate config file syntax without running
+      -topology            print CPU topology and v3 cpu-spec built-ins (pcores/ecores/all) and exit
       -processlogs         process logs (from -find mode) to find new processes and search paths (-config <file> -blacklist <file> -in <logs dir> -out <file>)
       -dryrun              show what would be changed without applying
       -convert             convert Process Lasso config (-in <file> -out <file>)
+      -migrate             migrate a v2 config to v3 syntax (-in <file> -out <file>)
       -autogroup           auto-group rules with identical settings (-in <file> -out <file>)
     "#
     );
@@ -176,9 +188,11 @@ pub fn print_cli_help() {
 
           Operating Modes:
           -validate                         validate config file for syntax errors and undefined aliases then exit
+          -topology                         print detected CPU topology (per-core table, P/E labels) and evaluated v3 built-ins (pcores/ecores/all) then exit
           -processlogs                      process logs (from -find mode) to find new processes and search paths with everything (-config <file> -blacklist <file> -in <logs dir> -out <file>)
           -dryrun                           simulate changes without applying (shows what would happen)
           -convert                          convert process configs from -in <file>(from process lasso) to -out <file>
+          -migrate                          migrate a v2 config file to v3 syntax (DESIGN_V3.md section 6) from -in <file> to -out <file>
           -autogroup                        auto-group rules with identical settings into named group blocks (-in <file> -out <file>)
           -in <file>                        input file for -convert / logs directory for -processlogs (default: logs)
           -out <file>                       output file for -convert / results file for -processlogs (default: new_processes_results.txt)
@@ -206,31 +220,116 @@ pub fn print_cli_help() {
     );
 }
 
-/// Returns configuration file help template for embedding in converted configs.
+/// Returns the v3 configuration format help printed by -helpall.
 ///
-/// For comprehensive documentation, see docs/en-US/cli.rs/README.md and docs/en-US/config.rs/README.md
+/// Mirrors the header block of the shipped config/config.ini so the binary
+/// and the shipped config never document two different formats. For design
+/// rationale see DESIGN_V3.md; per-symbol docs: docs/en-US/cli.rs/README.md.
+///
+/// NOTE: -convert embeds get_v2_config_help_lines() instead, because the
+/// Process Lasso converter still emits v2 positional rules.
 pub fn get_config_help_lines() -> Vec<&'static str> {
     vec![
         r#"
         ## ============================================================================
-        ## ProcGovernor Configuration File
+        ## ProcGovernor Configuration File (v3 format)
         ## ============================================================================
         ##
-        ## This config file defines CPU affinity: priority: and scheduling rules for
+        ## The first non-comment line MUST be '@version = 3' - it selects the parser.
+        ## Full design + rationale: DESIGN_V3.md.
+        ## Check your config: -validate     Print CPU topology: -topology
+        ## Migrate a v2 config: -migrate -in old.ini -out new.ini
+        ##
+        ## ----------------------------------------------------------------------------
+        ## STATEMENTS (one per line)
+        ## ----------------------------------------------------------------------------
+        ##   @name = value       directive: hysteresis defaults @entry/@keep/@streak
+        ##                       (thread enters top-n at >= entry * max cycles, keeps
+        ##                       its slot at >= keep * max, after 'streak' active
+        ##                       loops; keep entry >= keep)
+        ##   *name = cpu_expr    alias definition, referenced later as *name
+        ##   name: k=v; k=v ...  rule for one process (order-free, all optional)
+        ##   label { a.exe, b.exe }: k=v; ...   group (members comma/newline
+        ##                       separated; label is documentation only)
+        ##   Wrap long rules by starting the next line with ';' (or trailing '\')
+        ##
+        ## ----------------------------------------------------------------------------
+        ## CPU EXPRESSIONS
+        ## ----------------------------------------------------------------------------
+        ##   all / pcores / ecores   built-ins from detected topology (HT-proof)
+        ##   0-7    range            5   single index (NOT a bitmask)
+        ##   (0,1,4-6)   list        0xFF   legacy hex mask (<=64 cpus)
+        ##   expr + expr / expr - expr   union / subtract (lists need parens here)
+        ##   Examples: pcores - (0,1)      all - (5,6,7) + ecores
+        ##
+        ## ----------------------------------------------------------------------------
+        ## RULE KEYS
+        ## ----------------------------------------------------------------------------
+        ##   prio  = none|idle|below normal|normal|above normal|high|real time
+        ##   job   = cpu_expr   kernel-enforced affinity (job object, child-proof)
+        ##   aff   = cpu_expr   process affinity mask
+        ##   set   = cpu_expr   process default cpu sets (soft preference)
+        ##   reset_ideal = true redistribute thread ideal cpus after aff/set change
+        ##   io    = none|very low|low|normal|high   (high needs admin)
+        ##   mem   = none|very low|low|medium|below normal|normal
+        ##           working-set page priority: lower = pages reclaimed first under
+        ##           memory pressure ('very low' suits cache-like background apps)
+        ##   every = N          apply this rule every Nth loop (default 1)
+        ##   track = N          on process exit, log top-N threads by cycles
+        ##
+        ##   prime+={ ... }     a thread pool (repeatable; declaration order matters:
+        ##                      earlier pools pick threads and cores first)
+        ##     cpus = cpu_expr  physical cores this pool may use (required)
+        ##     n    = N         threads to select (default floor(cores * ratio))
+        ##     ratio = R >= 1   threads per core. Top cores*floor(R) selected threads
+        ##                      pin 1-per-core round-robin; the fractional overflow
+        ##                      floats on the whole pool at original priority.
+        ##                      ratio=1 (default) = one thread per core;
+        ##                      n=1 = exclusive core for the hottest thread.
+        ##     span = S         logical cpus per tier-1 thread, dealt from the pool's
+        ##                      ring (smt0 of every core first). Default 1; span=2
+        ##                      gives two DIFFERENT cores when the ring allows, e.g.
+        ##                      pool 5-7 span=2: T1=5;6 T2=7;5 T3=6;7
+        ##     on   = mod.dll, other.dll!highest   start-module filter + optional
+        ##                      per-module thread priority (empty = any module)
+        ##     prio = boost1|none|<thread priority>  tier-1 priority (default boost1)
+        ##     entry/keep/streak = per-pool hysteresis overrides
+        ##
+        ##   ideal+={ cpus=...; on=... }   ideal-cpu hints (top thread per cpu, same
+        ##                      selection, soft hint instead of a hard pin)
+        ##   Thread priorities: none|idle|lowest|below normal|normal|above normal|
+        ##                      highest|time critical
+        ##
+        ## ----------------------------------------------------------------------------
+        ## NOTES
+        ## ----------------------------------------------------------------------------
+        ## - Pool cpu sets may overlap intentionally: cores are claimed in
+        ##   declaration order (global ledger); later pools get what remains.
+        ## - v2's 'float all prime threads on the whole set' has no exact v3 form;
+        ##   ratio=1 (1:1) is the close, usually better, replacement.
+        ## - No HT on/off alias blocks anymore: pcores/ecores/all follow the machine.
+        ## - Legacy v2 positional configs (no @version line) still parse; this
+        ##   help documents the current format only. Migrate with -migrate.
+        ## ============================================================================"#,
+    ]
+}
+
+/// Returns the legacy v2 configuration format help.
+///
+/// Kept solely for convert(): the Process Lasso converter still emits v2
+/// positional rules, so its output file must carry the matching v2 header.
+/// Help modes never print this; v3 is documented by get_config_help_lines().
+pub fn get_v2_config_help_lines() -> Vec<&'static str> {
+    vec![
+        r#"
+        ## ============================================================================
+        ## ProcGovernor Configuration File (v2 legacy format)
+        ## ============================================================================
+        ##
+        ## This config file defines CPU affinity, priority, and scheduling rules for
         ## Windows processes. Customize the aliases below to match YOUR CPU topology.
-        ##
-        ## Logs are stored in logs/ directory by default for -processlogs mode.
-        ##
-        ## ----------------------------------------------------------------------------
-        ## TERMINOLOGY
-        ## ----------------------------------------------------------------------------
-        ##   P-core  = Performance core (Intel hybrid CPUs)
-        ##   E-core  = Efficiency core (Intel hybrid CPUs)
-        ##   p       = P-core with HyperThreading OFF (1 thread per core)
-        ##   pp      = P-core with HyperThreading ON (2 threads per core)
-        ##   e       = E-core (always 1 thread per core)
-        ##
-        ## Example: Intel i7-14700KF with HT off = 8p + 12e = 20 logical processors
+        ## Migrate this file to the current v3 format with:
+        ##   ProcGovernor.exe -migrate -in this_file.ini -out config_v3.ini
         ##
         ## ----------------------------------------------------------------------------
         ## CONFIG FORMAT
@@ -253,22 +352,22 @@ pub fn get_config_help_lines() -> Vec<&'static str> {
         ## CPU SPECIFICATION FORMATS
         ## ----------------------------------------------------------------------------
         ##   0           - Don't modify (keep current setting)
-        ##   0-7         - CPU range: cores 0 through 7 (RECOMMENDED)
-        ##   0;4;8       - Individual CPUs: cores 0: 4: and 8
+        ##   0-7         - CPU range: cores 0 through 7
+        ##   0;4;8       - Individual CPUs: cores 0, 4, and 8
         ##   0-7;64-71   - Multiple ranges: for >64 core systems
         ##   7           - Single CPU: core 7 only (NOT a bitmask!)
-        ##   0xFF        - Hex bitmask: legacy format: ≤64 cores only
-        ##   *alias      - Use predefined alias (e.g.: *pcore: *ecore)
+        ##   0xFF        - Hex bitmask: legacy format, <=64 cores only
+        ##   *alias      - Use predefined alias (e.g.: *pcore, *ecore)
         ##
-        ##   NOTE: "7" means core 7: NOT a bitmask for cores 0-2.
-        ##         Use "0x7" or "0-2" if you want cores 0: 1: and 2.
+        ##   NOTE: "7" means core 7, NOT a bitmask for cores 0-2.
+        ##         Use "0x7" or "0-2" if you want cores 0, 1, and 2.
         ##
         ## ----------------------------------------------------------------------------
         ## PRIORITY LEVELS
         ## ----------------------------------------------------------------------------
-        ##   priority:        none: idle: below normal: normal: above normal: high: real time
-        ##   io_priority:     none: very low: low: normal: high (high requires admin)
-        ##   memory_priority: none: very low: low: medium: below normal: normal
+        ##   priority:        none, idle, below normal, normal, above normal, high, real time
+        ##   io_priority:     none, very low, low, normal, high (high requires admin)
+        ##   memory_priority: none, very low, low, medium, below normal, normal
         ##
         ##   Use "none" to skip setting that attribute (keep Windows default).
         ##
@@ -282,18 +381,8 @@ pub fn get_config_help_lines() -> Vec<&'static str> {
         ##
         ##   Format: *alias[@prefix1;prefix2;...]
         ##
-        ##   Components:
-        ##     *            - Required prefix marker for each rule
-        ##     alias        - CPU alias name (e.g., pN01, e, 4567 - must be defined in ALIAS section)
-        ##     @prefix      - Optional module prefix filter (e.g., engine.dll;render.dll)
-        ##
         ##   Multi-segment (different CPUs for different modules):
         ##     *p@engine.dll*e@helper.dll  - Alias *p for engine, *e for helper
-        ##
-        ##   Examples:
-        ##     *pN01@cs2.exe;nvwgf2umx.dll  - Use alias *pN01 for CS2/nvidia threads
-        ##     *pN01                        - Use alias *pN01 for all threads
-        ##     *p@worker*e@background      - Alias *p for worker, *e for background
         ##
         ## ----------------------------------------------------------------------------
         ## PROCESS GROUPS
@@ -301,18 +390,13 @@ pub fn get_config_help_lines() -> Vec<&'static str> {
         ##   Group multiple processes with the same rule using { } syntax.
         ##   Group name is optional (for documentation/debugging only):
         ##
-        ##   # Named group (multi-line)
         ##   group_name {
         ##       process1.exe: process2.exe
-        ##       # Comments allowed inside
         ##       process3.exe
         ##   }:priority:job_affinity:affinity:cpuset:prime_cpus[@prefixes]:io_priority:memory_priority:ideal_processor:grade
         ##
-        ##   # Named group (single-line)
-        ##   browsers { chrome.exe: firefox.exe }:normal:0:*e:0:0:low:none:0:1
-        ##
-        ##   # Anonymous group (no name)
-        ##   { notepad.exe: calc.exe }:none:0:*e:0:0:low:none:0:1
+        ##   Single-line: browsers { chrome.exe: firefox.exe }:normal:0:*e:0:0:low:none:0:1
+        ##   Anonymous:   { notepad.exe: calc.exe }:none:0:*e:0:0:low:none:0:1
         ##
         ## ============================================================================"#,
     ]

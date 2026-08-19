@@ -9,10 +9,10 @@ use windows::Win32::{
     Foundation::{CloseHandle, GetLastError, HANDLE},
     System::{
         JobObjects::{
-            AssignProcessToJobObject, CreateJobObjectW, JOBOBJECT_BASIC_LIMIT_INFORMATION, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
-            JOB_OBJECT_LIMIT_AFFINITY, JobObjectExtendedLimitInformation, SetInformationJobObject,
+            AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_AFFINITY, JOBOBJECT_BASIC_LIMIT_INFORMATION,
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation, SetInformationJobObject,
         },
-        Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE, IO_COUNTERS},
+        Threading::{IO_COUNTERS, OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE},
     },
 };
 use windows::core::PCWSTR;
@@ -157,7 +157,9 @@ impl JobObjectManager {
                     log_to_find(&msg);
                     errors.push(msg);
                 }
-                unsafe { let _ = CloseHandle(job_handle); }
+                unsafe {
+                    let _ = CloseHandle(job_handle);
+                }
                 None
             }
         }
@@ -172,14 +174,7 @@ impl JobObjectManager {
     /// Failure is expected if the process was already in another job (e.g.
     /// launched by a parent already under a job object). Errors are pushed
     /// into `errors` for per-process logging in `ApplyConfigResult`.
-    pub fn assign_process(
-        &mut self,
-        pid: u32,
-        spec: &str,
-        cpu_indices: &[u32],
-        process_name: &str,
-        errors: &mut Vec<String>,
-    ) -> bool {
+    pub fn assign_process(&mut self, pid: u32, spec: &str, cpu_indices: &[u32], process_name: &str, errors: &mut Vec<String>) -> bool {
         if cpu_indices.is_empty() {
             return true; // No job affinity configured, nothing to do
         }
@@ -215,7 +210,9 @@ impl JobObjectManager {
 
         match unsafe { AssignProcessToJobObject(job_handle, handle) } {
             Ok(_) => {
-                unsafe { let _ = CloseHandle(handle); }
+                unsafe {
+                    let _ = CloseHandle(handle);
+                }
                 true
             }
             Err(_) => {
@@ -230,7 +227,9 @@ impl JobObjectManager {
                     log_to_find(&msg);
                     errors.push(msg);
                 }
-                unsafe { let _ = CloseHandle(handle); }
+                unsafe {
+                    let _ = CloseHandle(handle);
+                }
                 false
             }
         }

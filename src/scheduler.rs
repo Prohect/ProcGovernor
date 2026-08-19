@@ -311,13 +311,15 @@ impl Default for ThreadStats {
         Self::new(0)
     }
 }
-fn format_100ns(time: i64) -> String {
+// pub(crate): shared with engine3's track=N exit report, which ports the
+// v2 report format verbatim.
+pub(crate) fn format_100ns(time: i64) -> String {
     let seconds = time / 10_000_000;
     let ms = (time % 10_000_000) / 10_000;
     format!("{}.{:03} s", seconds, ms)
 }
 
-fn format_filetime(time: i64) -> String {
+pub(crate) fn format_filetime(time: i64) -> String {
     let unix_time = time / 10_000_000 - 11644473600;
     if let Some(dt) = DateTime::from_timestamp(unix_time, ((time % 10_000_000) * 100) as u32) {
         dt.with_timezone(&Local).format("%Y-%m-%d %H:%M:%S%.3f").to_string()

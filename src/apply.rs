@@ -153,7 +153,13 @@ pub fn apply_job_object_affinity(
         return;
     }
 
-    if job_manager.assign_process(pid, &config.job_object_affinity_spec, &config.job_object_affinity_cpus, &config.name, &mut apply_config_result.errors) {
+    if job_manager.assign_process(
+        pid,
+        &config.job_object_affinity_spec,
+        &config.job_object_affinity_cpus,
+        &config.name,
+        &mut apply_config_result.errors,
+    ) {
         apply_config_result.add_change(change_msg);
     }
 }

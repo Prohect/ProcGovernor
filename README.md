@@ -9,7 +9,7 @@
 
 A high-performance Windows process management service written in Rust that automatically applies CPU affinity, priority, I/O priority, memory priority, and kernel-enforced job object affinity rules to running processes based on configuration files.
 
-> **⚠️ Breaking Change in v2.0**: The config rule syntax now includes a `job_affinity` field (3rd field) between `priority` and `affinity`. Rules from v1.x (format `name:priority:affinity:...`) are **not compatible** — add `0` after priority to skip job object affinity: `name:priority:0:affinity:...`. See [Configuration](#configuration).
+> **⚠️ v3 config format**: rules are now keyed (`name: prio=high; aff=pcores; ...`) with thread **pools** (`prime+={ ... }`) and topology-aware cpu expressions. A file opts in with `@version = 3` on its first non-comment line; legacy v2 positional configs still parse unchanged. Migrate with `ProcGovernor.exe -migrate -in old.ini -out new.ini`. Full design and rationale: [DESIGN_V3.md](DESIGN_V3.md).
 
 ## Overview
 
@@ -19,17 +19,18 @@ ProcGovernor continuously monitors running processes and applies customized sche
 - **Job Object Affinity**: Kernel-enforced CPU affinity via Windows Job Objects (prevents processes and children from running on excluded CPUs) — see [Job Object Affinity Limits](#job-object-affinity-limits)
 - **CPU Affinity**: Hard-pin processes to specific logical processors (legacy ≤64 core systems) — see [`apply_affinity()`](docs/en-US/apply.rs/apply_affinity.md)
 - **CPU Sets**: Soft CPU preferences across all processor groups (modern >64 core systems) — see [`apply_process_default_cpuset()`](docs/en-US/apply.rs/apply_process_default_cpuset.md)
-- **Prime Thread Scheduling**: Dynamically identify and assign CPU-intensive threads to designated "prime" cores — see [Prime Thread Scheduling](#prime-thread-scheduling) section below
-- **Ideal Processor Assignment**: Static thread-to-CPU assignment for top N busiest threads — see [Ideal Processor Assignment](#ideal-processor-assignment) section below
+- **Prime Thread Pools**: Dynamically identify CPU-intensive threads and pin them to physical cores with per-pool ratios — see [Prime Thread Pools](#prime-thread-pools) section below
+- **Ideal Processor Assignment**: Soft thread-to-CPU hints for top N busiest threads — see [Ideal Processor Assignment](#ideal-processor-assignment) section below
 - **I/O Priority Control**: Control disk I/O scheduling priority — see [`apply_io_priority()`](docs/en-US/apply.rs/apply_io_priority.md)
 - **Memory Priority Control**: Adjust memory page priority for process working set — see [`apply_memory_priority()`](docs/en-US/apply.rs/apply_memory_priority.md)
 - **Hot Reload**: Automatically detect and apply config file changes
-- **Rule Grades**: Control application frequency per process rule — see [Rule Grades](#rule-grades)
+- **Rule Frequency**: Control application frequency per process rule — see [Rule Frequency](#rule-frequency-every)
 
 ## Documentation
 
 | Topic | Documentation |
 |-------|---------------|
+| **v3 Design** | [DESIGN_V3.md](DESIGN_V3.md) - Config format spec, pool model, topology, migration mapping |
 | **Architecture** | [docs/main.md](docs/en-US/main.rs/README.md) - Main loop and entry point |
 | **Configuration** | [docs/config.md](docs/en-US/config.rs/README.md) - Config parsing and CPU specifications |
 | **Apply Logic** | [docs/apply.md](docs/en-US/apply.rs/README.md) - How settings are applied to processes |
@@ -66,8 +67,9 @@ ProcGovernor.exe -helpall
 | **Job Object Affinity** | Kernel-enforced CPU affinity via Windows Job Objects (prevents child inheritance bypass). See [`apply_job_object_affinity()`](docs/en-US/apply.rs/apply_job_object_affinity.md) |
 | **CPU Affinity** | Legacy mask-based affinity (≤64 cores, [`SetProcessAffinityMask`](docs/en-US/apply.rs/apply_affinity.md)) |
 | **CPU Sets** | Modern soft CPU preferences (unlimited cores, [`SetProcessDefaultCpuSets`](docs/en-US/apply.rs/apply_process_default_cpuset.md)) |
-| **Prime Thread Scheduling** | Dynamic thread-to-core assignment using hysteresis-based algorithm |
-| **Ideal Processor Assignment** | Hysteresis-based ideal-processor assignment using the same algorithm and constants ([`MIN_ACTIVE_STREAK`](docs/en-US/config.rs/ConfigConstants.md), [`ENTRY_THRESHOLD`](docs/en-US/config.rs/ConfigConstants.md), [`KEEP_THRESHOLD`](docs/en-US/config.rs/ConfigConstants.md)) as Prime Thread Scheduling |
+| **Topology Detection** | Physical cores, SMT siblings and P/E classes detected at startup, powering the `pcores`/`ecores`/`all` cpu-expression built-ins (see `-topology`) |
+| **Prime Thread Pools** | Repeatable `prime+=` pools pin the hottest threads to physical cores: `ratio=1` gives each selected thread its own core, fractional ratios add float-overflow threads at original priority; hysteresis selection with per-pool overrides; a global core ledger prevents cross-pool and cross-process collisions |
+| **Ideal Processor Assignment** | Same selection as pools, but a soft `SetThreadIdealProcessorEx` hint instead of a hard pin (v3 parses and validates `ideal+=`; actuation lands in step 5 — see [Ideal Processor Assignment](#ideal-processor-assignment)) |
 | **I/O Priority** | VeryLow, Low, Normal, High (requires admin for High) |
 | **Memory Priority** | VeryLow, Low, Medium, BelowNormal, Normal |
 | **Timer Resolution** | Configure system timer resolution for tighter loops |
@@ -77,22 +79,27 @@ ProcGovernor.exe -helpall
 
 see also: [Timer Resolution Bench](https://github.com/valleyofdoom/TimerResolution)
 
-### Prime Thread Scheduling
+### Prime Thread Pools
 
-The prime thread scheduler dynamically identifies the most CPU-intensive threads and assigns them to designated "prime" cores using Windows CPU Sets:
+Each `prime+={ ... }` in a rule declares one **pool**. Pools are the only prime construct: a pool selects its hottest matching threads every loop and pins them to physical cores from its `cpus` set:
 
-**Algorithm:**
-- Monitors thread CPU cycle consumption at configurable intervals via [`prefetch_all_thread_cycles()`](docs/en-US/apply.rs/prefetch_all_thread_cycles.md)
-- Applies hysteresis to prevent thrashing:
-  - **Entry threshold**: Thread must exceed configured % of max cycles to become a candidate
-  - **Keep threshold**: Once promoted, thread stays prime if above configured % of max cycles
-  - **Active streak**: Requires consecutive active intervals before promotion
-- Filters low-activity threads automatically
-- Supports multi-segment CPU assignment: different modules can use different core sets
-- Per-module thread priority control (explicit or auto-boost)
-- Thread tracking mode: logs detailed statistics when process exits
+```ini
+game.exe: prio=high; aff=all; every=1 \
+        ; prime+={ n=1; cpus=pcores }                                 # main logic thread: exclusive physical core
+        ; prime+={ n=1; cpus=pcores; on=render.dll, nvwgf2umx.dll }   # render thread: exclusive core
+        ; prime+={ ratio=2; cpus=pcores; on=engine.dll }              # helper pool: 2 threads per core
+```
 
-See [`apply_prime_threads()`](docs/en-US/apply.rs/apply_prime_threads.md) and the [scheduler module](docs/en-US/scheduler.rs/README.md) for implementation details.
+**How a pool works:**
+- **Selection** (per pool, per loop): candidate threads are filtered by `on=` start-module prefixes, ranked by delta CPU cycles, and the top `n` are chosen with hysteresis — a placed thread keeps its slot above `keep`, a new thread must exceed `entry` for `streak` consecutive loops (defaults from `@entry`/`@keep`/`@streak`, overridable per pool)
+- **Placement**: let `C` = physical cores in `cpus`, `k = floor(ratio)`, `n` defaults to `floor(C * ratio)`. The top `min(n, C*k)` threads pin **one thread per physical core** (round-robin; a still-valid placement costs zero syscalls). Any remaining selected threads (fractional `ratio` overflow) float on the whole pool at **original priority**
+- **`span` (default 1)**: logical cpus each tier-1 thread takes, dealt from the pool's ring (every core's smt0 first, so multi-slot threads land on DIFFERENT physical cores when possible). Example: pool `5-7` with `span=2` deals T1=`5;6`, T2=`7;5`, T3=`6;7`
+- **`ratio=1` (default)**: exactly one thread per core. **`n=1`**: an exclusive core for the single hottest thread
+- **Priorities**: tier-1 threads get the pool's `prio` policy (`boost1` by default; `!prio` per module wins); float threads keep their original priority
+- **Declaration order matters**: earlier pools pick threads and claim cores first. A global ledger records core ownership across **all** processes, so overlapping pool sets carve out instead of colliding (identical sets within one rule still trigger a load warning)
+- **Demotion**: threads that fall out of selection get their cpu set cleared and original priority restored
+
+See [DESIGN_V3.md](DESIGN_V3.md) section 3 for the full model including the starvation/overflow rulings.
 
 **Thread Tracking Output:**
 When a tracked process exits, detailed statistics are logged for top N threads:
@@ -104,29 +111,23 @@ When a tracked process exits, detailed statistics are logged for top N threads:
 
 ### Ideal Processor Assignment
 
-An optional `ideal` specification assigns preferred processors to the most CPU-active threads, using the **same hysteresis-based filter** as prime thread scheduling.
+An `ideal+={ ... }` rule assigns preferred processors to the most CPU-active threads, using the **same hysteresis-based selection** as pools, but as a soft `SetThreadIdealProcessorEx` hint instead of a hard cpu-set pin: top thread per listed cpu, previous ideal restored on demotion, zero-syscall keep-pass.
 
-**Algorithm:**
-- Per-iteration cycle data is provided by the shared [`prefetch_all_thread_cycles()`](docs/en-US/apply.rs/prefetch_all_thread_cycles.md) pass (one `QueryThreadCycleTime` per thread, capped at the logical-CPU count)
-- Applies [`MIN_ACTIVE_STREAK`](docs/en-US/config.rs/ConfigConstants.md), [`ENTRY_THRESHOLD`](docs/en-US/config.rs/ConfigConstants.md), and [`KEEP_THRESHOLD`](docs/en-US/config.rs/ConfigConstants.md) constants — identical to prime thread scheduling:
-  - **Pass 1 (keep)**: threads already assigned and still above `KEEP_THRESHOLD` retain their slot with **zero write syscalls**
-  - **Pass 2 (promote)**: new candidates above `ENTRY_THRESHOLD` whose streak counter has reached `MIN_ACTIVE_STREAK` receive a slot
-- Lazy set: if a newly-selected thread's current ideal processor is already in the free CPU pool, `SetThreadIdealProcessorEx` is skipped — the slot is claimed in-place
-- Demotion: threads that fall out of selection have their original ideal processor restored
-- Each assignment log line includes `start=module+offset` (e.g. `start=cs2.exe+0xEA60`)
-- Multi-rule syntax allows different CPU sets for different module prefixes
+```ini
+cs2.exe: ... ; ideal+={ cpus=*5; on=cs2.exe } ; ideal+={ cpus=*6; on=nvwgf2umx.dll }
+```
 
-See [`apply_ideal_processors()`](docs/en-US/apply.rs/apply_ideal_processors.md) for implementation details.
+> **Current state (step 5 pending):** v3 parses and validates `ideal+=` (so configs are forward-ready and `-migrate` output is complete), but actuation is not wired yet — rules carrying `ideal+=` log one warning at load and the hints are not applied until step 5 lands. The v2 engine's ideal implementation is unaffected and remains available to legacy v2 configs.
 
 ### Ideal Processor Reset
 
 When a process's CPU affinity is changed, ProcGovernor automatically resets per-thread ideal processor assignments to prevent Windows from clamping threads to narrow CPU ranges.
 
-This can also be enabled for CPU set changes by prefixing the cpuset field with `@`:
+This can also be enabled for CPU set changes with `reset_ideal=true`:
 
 ```ini
-# After setting CPU set to 0-3, redistribute thread ideal processors across CPUs 0-3
-game.exe:normal:*a:@0-3:*p:normal:normal:1
+# After setting CPU set to ecores, redistribute thread ideal processors across them
+game.exe: prio=normal; aff=all; set=ecores; reset_ideal=true
 ```
 
 **How it works:**
@@ -139,63 +140,71 @@ See [`reset_thread_ideal_processors()`](docs/en-US/apply.rs/reset_thread_ideal_p
 
 ## Configuration
 
-The configuration file uses INI-like format with sections for constants, aliases, and rules.
+A v3 config file opens with `@version = 3`, then mixes four statement kinds, one per line:
 
-Process rules follow this format:
+```ini
+@version = 3
+@entry = 0.30                          # hysteresis defaults: @entry/@keep/@streak
+*pN01 = pcores - (0,1)                 # alias = cpu expression
+
+game.exe: prio=high; aff=all; every=1 \        # rule: name: k=v; k=v ...
+        ; prime+={ n=1; cpus=pcores }          #   pools/ideals are repeatable
+browsers { chrome.exe, firefox.exe }: aff=ecores; io=low; every=4   # group
 ```
-process_name:priority:job_affinity:affinity:cpuset:prime_cpus[@prefixes]:io_priority:memory_priority:ideal[@prefixes]:grade
-```
 
-> **Migrating from v1.x**: Add `0` as the 3rd field to skip job object affinity. Example: `game.exe:high:*a:0:0:normal:none:0:1` → `game.exe:high:0:*a:0:0:normal:none:0:1`.
+Fields are keyed and order-free; omitting a key means "don't touch". Long rules wrap by starting the next line with `;`. Parsing is strict: unknown keys, unknown aliases, and dangling tokens are hard errors with line numbers (`-validate`).
 
-See [`ProcessLevelConfig`](docs/en-US/config.rs/ProcessLevelConfig.md) for the parsed representation.
+> **Migrating from v2**: run `ProcGovernor.exe -migrate -in old.ini -out new.ini`. The v2 positional format (`name:priority:job_affinity:affinity:...`) still parses when the file has no `@version` line.
 
 ### Job Object Affinity Limits
 
-The `job_affinity` field (3rd field, v2.0+) applies a **kernel-enforced** CPU affinity via Windows Job Objects. Unlike regular `affinity` (which is inherited by child processes but can be overridden — a child can call `SetProcessAffinityMask` on itself to escape the parent's restriction), job object affinity limits are enforced by the kernel and cannot be bypassed by the process or any of its children (escaping would require job object API access with proper token and privileges).
+The `job` key applies a **kernel-enforced** CPU affinity via Windows Job Objects. Unlike regular `affinity` (which is inherited by child processes but can be overridden — a child can call `SetProcessAffinityMask` on itself to escape the parent's restriction), job object affinity limits are enforced by the kernel and cannot be bypassed by the process or any of its children (escaping would require job object API access with proper token and privileges).
 
 **Key differences from regular affinity:**
 
-| Property | `job_affinity` (Job Object) | `affinity` (SetProcessAffinityMask) |
+| Property | `job` (Job Object) | `aff` (SetProcessAffinityMask) |
 |----------|-----------------------------|--------------------------------------|
 | Enforcement | Kernel-level | Process-level |
 | Child inheritance | Children inherit the limit AND cannot change it | Children inherit but can override via `SetProcessAffinityMask` |
 | Can be bypassed | No (kernel rejects `SetProcessAffinityMask`; escape requires job object API + privileges) | Yes (child can call `SetProcessAffinityMask` on itself) |
 | Persists after exit | Yes (job object is named) | No |
 
-**Usage:** Set `job_affinity` to restrict processes to specific CPUs, then use `affinity` for a potentially tighter subset. Use `0` to skip (no job object).
+**Usage:** Set `job` to restrict processes to specific CPUs, then use `aff` for a potentially tighter subset. Omit `job` to skip (no job object).
 
 ```ini
 # Job object enforces E-cores only; process affinity also set to E-cores:
-chrome.exe:normal:*ecore:*ecore:0:0:low:none:0:1
+chrome.exe: prio=normal; job=ecores; aff=ecores; io=low
 
 # Job object enforces P-cores; process sees all CPUs (soft affinity unrestricted):
-game.exe:high:*pcore:*all:0:0:normal:none:0:1
+game.exe: prio=high; job=pcores; aff=all
 
 # No job object (legacy behavior):
-notepad.exe:normal:0:*pcore:0:0:none:none:0:1
+notepad.exe: prio=normal; aff=pcores
 ```
 
 See [`apply_job_object_affinity()`](docs/en-US/apply.rs/apply_job_object_affinity.md) and [`JobObjectManager`](docs/en-US/job_object.rs/JobObjectManager.md) for implementation details.
 
-### CPU Specification Formats
+### CPU Expressions
 
-| Format | Example | Description |
-|--------|---------|-------------|
+Anywhere a cpu set is expected (`job`, `aff`, `set`, pool/ideal `cpus`), the value is a cpu expression:
+
+| Form | Example | Description |
+|------|---------|-------------|
+| Built-in | `pcores`, `ecores`, `all` | Logical indices by detected topology (P = highest efficiency class). HT-proof: values follow the actual machine (`-topology` prints them) |
 | Range | `0-7` | Cores 0 through 7 |
-| Multiple ranges | `0-7;64-71` | For systems with >64 logical processors |
-| Individual | `0;2;4;6` | Specific cores |
 | Single | `5` | Single core (NOT a bitmask) |
+| List | `(0,2,4-6)` | Parenthesized list of singles/ranges |
 | Hex mask | `0xFF` | Legacy format (≤64 cores only) |
-| Alias | `*pcore` | Reference to predefined CPU alias |
+| Alias | `*pN01` | Reference to a `*name = ...` definition |
+| Algebra | `pcores - (0,1)`, `all - (5,6,7) + ecores` | `+` union, `-` subtraction (lists need parens here) |
 
-**Important:** Plain numbers mean core indices, not bitmasks. Use `0-7` for cores 0-7, NOT `7`.
+**Important:** Plain numbers mean core indices, not bitmasks. Indices beyond the machine's logical cpu count are hard errors, so typos cannot silently no-op.
 
-### Rule Grades
+### Rule Frequency (`every`)
 
-The `grade` field (default: 1) controls how often a rule is applied:
+The `every` key (default: 1) controls how often a rule is applied:
 
-| Grade | Frequency | Use Case |
+| Value | Frequency | Use Case |
 |-------|-----------|----------|
 | `1` | Every loop | Critical processes (games, real-time apps) |
 | `2` | Every 2nd loop | Semi-critical processes |
@@ -212,7 +221,7 @@ The `grade` field (default: 1) controls how often a rule is applied:
 
 **Memory Priority:** `none`, `very low`, `low`, `medium`, `below normal`, `normal`
 
-For detailed configuration syntax, including aliases, groups, prime scheduling, ideal assignment, constants, and examples, see [parse_and_insert_rules](docs/en-US/config.rs/parse_and_insert_rules.md).
+For the complete format reference see the header of [config/config.ini](config/config.ini) (also printed by `-helpall`) and [DESIGN_V3.md](DESIGN_V3.md).
 
 ## Command Line Options
 
@@ -233,8 +242,10 @@ For detailed configuration syntax, including aliases, groups, prime scheduling, 
 
 | Mode | Description |
 |------|-------------|
-| `-convert` | Convert Process Lasso config (`-in <file> -out <file>`) |
-| `-autogroup` | Auto-group rules with identical settings into named groups (`-in <file> -out <file>`) |
+| `-convert` | Convert Process Lasso config (`-in <file> -out <file>`) — emits **v2** format; run `-migrate` on the result |
+| `-migrate` | Migrate a v2 config file to v3 syntax (`-in <file> -out <file>`) |
+| `-autogroup` | Auto-group rules with identical settings into named groups (`-in <file> -out <file>`) — **v2 files only** |
+| `-topology` | Print detected CPU topology (per-core table, P/E labels) and evaluated `pcores`/`ecores`/`all` built-ins |
 | `-find` | Log unmanaged processes with default affinity |
 | `-validate` | Validate config file syntax without running |
 | `-processlogs` | Process logs to find new processes and search paths |
@@ -278,16 +289,28 @@ ProcGovernor.exe -find -blacklist blacklist.ini
 
 ### Config Conversion
 
-Convert Process Lasso config format:
+Convert Process Lasso config format (emits **v2** syntax; follow up with `-migrate` for v3):
 ```bash
-ProcGovernor.exe -convert -in prolasso.ini -out my_config.ini
+ProcGovernor.exe -convert -in prolasso.ini -out my_config_v2.ini
+ProcGovernor.exe -migrate -in my_config_v2.ini -out my_config.ini
 ```
+
+### Config Migration
+
+Migrate a v2 config to v3 syntax (rules, groups, aliases, constants and comments preserved; one `prime+=` pool per v2 prime segment; `@` cpuset flag becomes `reset_ideal=true`; `?N`/`??N` become `track=N`):
+```bash
+ProcGovernor.exe -migrate -in config_v2.ini -out config.ini
+```
+
+Note the intentional semantic delta: v2 prime floated all selected threads on the whole cpu set, while the migrated `prime+=` pools default to `ratio=1` (one thread per physical core) — usually better isolation, but review your pools.
 
 ### Config Auto-Grouping
 
+> **v2 files only**: the auto-grouper predates v3 and parses the positional format. For v3 configs, group by hand — members are comma/newline separated and each may keep its own comment line.
+
 Automatically merge rules with identical settings into named group blocks:
 ```bash
-ProcGovernor.exe -autogroup -in config.ini -out config_grouped.ini
+ProcGovernor.exe -autogroup -in config_v2.ini -out config_grouped.ini
 ```
 
 Rules that share the exact same rule string are collected into a `grp_N { }` block, with members sorted alphabetically. Groups that fit within 128 characters are written on a single line; larger groups wrap across multiple lines with `: `-separated members, each line kept under 128 characters.
@@ -360,7 +383,7 @@ target/release/ProcGovernor.exe
 
 ## How It Works
 
-ProcGovernor continuously monitors running processes and applies configured rules for process priority, CPU affinity/sets, I/O/memory priority, prime thread scheduling, and ideal processor assignment. It uses ETW for reactive process detection and supports hot reloading of config files.
+ProcGovernor continuously monitors running processes and applies configured rules for process priority, CPU affinity/sets, I/O/memory priority, prime thread pools, and ideal processor hints. Each loop takes a process snapshot, ranks threads by CPU cycles, and lets each pool decide placements (hysteresis selection + ratio-driven core assignment) before actuators execute the diff — a keep-pass costs zero syscalls. A global ledger prevents core collisions across pools and processes. It uses ETW for reactive process detection and supports hot reloading of config files.
 
 For detailed architecture and implementation, see [docs/main.md](docs/en-US/main.rs/README.md).
 
@@ -384,15 +407,15 @@ See [`is_new_error()`](docs/en-US/logging.rs/is_new_error.md) for error deduplic
 
 2. **Job Object Affinity ≤64 cores**: The `JOB_OBJECT_LIMIT_AFFINITY` mask is a 64-bit value, limiting kernel-enforced job object affinity to a single processor group (≤64 logical processors). Jobs will not be created for CPU specs where all indices are ≥64.
 
-2. **Multi-group/NUMA systems**: This project has not been tested on multi-processor-group or NUMA systems. The `ideal` processor assignment currently assigns processors within processor group 0 only. Systems with >64 logical processors or multiple CPU groups may experience unexpected behavior.
+3. **Multi-group/NUMA systems**: This project has not been tested on multi-processor-group or NUMA systems. v3 pools pin via cpu sets (group-aware by design), but the legacy `ideal` path and v2 engine still assume processor group 0; full group-awareness for `ideal+=` lands with its step-5 actuation. Systems with >64 logical processors or multiple CPU groups may experience unexpected behavior.
 
-3. **Protected processes**: Processes like `csrss.exe` and `smss.exe` cannot be modified, even with admin privileges.
+4. **Protected processes**: Processes like `csrss.exe` and `smss.exe` cannot be modified, even with admin privileges.
 
-4. **Console output with elevation**: When using `-console` with UAC elevation, the elevated process spawns in a new window that closes immediately. Use log file output instead.
+5. **Console output with elevation**: When using `-console` with UAC elevation, the elevated process spawns in a new window that closes immediately. Use log file output instead.
 
-5. **Thread start address resolution**: Requires admin elevation with SeDebugPrivilege. Without elevation, start addresses show as `0x0`.
+6. **Thread start address resolution**: Requires admin elevation with SeDebugPrivilege. Without elevation, start addresses show as `0x0`.
 
-6. **Timer resolution**: The system timer resolution affects loop precision. Very low values (<1ms) may impact system stability.
+7. **Timer resolution**: The system timer resolution affects loop precision. Very low values (<1ms) may impact system stability.
 
 ## Contributions
 

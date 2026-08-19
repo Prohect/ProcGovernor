@@ -2,6 +2,8 @@
 
 ProcGovernor is a Windows service written in Rust that manages process CPU affinity, priority, IO priority, memory priority, and thread scheduling via an INI-like configuration file. It supports hot-reloading of configuration, ETW-based reactive process detection, prime thread scheduling with hysteresis, and tools for Process Lasso config conversion.
 
+> **v3 note**: the v3 rewrite (config format v3, thread pools, topology detection) is implemented, but its new modules (`topology.rs`, `config3/`, `engine3/`) are not yet covered by these per-symbol docs. Until the docs refresh lands (step 5), the authoritative v3 reference is [DESIGN_V3.md](../../DESIGN_V3.md) in the repo root. The modules documented below describe the v2 engine, which still runs legacy configs unchanged.
+
 ## Modules
 
 | Module | Description |

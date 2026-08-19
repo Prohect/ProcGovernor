@@ -64,6 +64,7 @@ unsafe extern "system" {
 #[derive(Clone, Copy)]
 pub struct CpuSetData {
     id: u32,
+    group: u16,
     logical_processor_index: u8,
 }
 
@@ -305,6 +306,7 @@ unsafe fn extract_cpu_set_data(entry: &SYSTEM_CPU_SET_INFORMATION) -> CpuSetData
     unsafe {
         CpuSetData {
             id: entry.Anonymous.CpuSet.Id,
+            group: entry.Anonymous.CpuSet.Group,
             logical_processor_index: entry.Anonymous.CpuSet.LogicalProcessorIndex,
         }
     }
@@ -353,6 +355,22 @@ static CPU_SET_INFORMATION: Lazy<Mutex<Vec<CpuSetData>>> = Lazy::new(|| {
 
 pub fn get_cpu_set_information() -> &'static Mutex<Vec<CpuSetData>> {
     &CPU_SET_INFORMATION
+}
+
+/// Returns (group, logical_processor_index) for every flat logical index.
+///
+/// The flat index is the position in this enumeration, which is the index
+/// space all cpuset conversions and user-facing cpu specs already use.
+/// Topology detection joins RelationProcessorCore (group, mask bit) pairs
+/// onto that space through this mapping instead of re-enumerating, so
+/// pcores/ecores built-ins stay index-compatible with existing aliases.
+pub fn cpuset_group_and_indices() -> Vec<(u16, u8)> {
+    get_cpu_set_information()
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|d| (d.group, d.logical_processor_index))
+        .collect()
 }
 
 /// Converts logical CPU indices to CPU Set IDs.

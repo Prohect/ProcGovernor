@@ -69,7 +69,7 @@ ProcGovernor.exe -helpall
 | **CPU Sets** | Modern soft CPU preferences (unlimited cores, [`SetProcessDefaultCpuSets`](docs/en-US/apply.rs/apply_process_default_cpuset.md)) |
 | **Topology Detection** | Physical cores, SMT siblings and P/E classes detected at startup, powering the `pcores`/`ecores`/`all` cpu-expression built-ins (see `-topology`) |
 | **Prime Thread Pools** | Repeatable `prime+=` pools pin the hottest threads to physical cores: `ratio=1` gives each selected thread its own core, fractional ratios add float-overflow threads at original priority; hysteresis selection with per-pool overrides; a global core ledger prevents cross-pool and cross-process collisions |
-| **Ideal Processor Assignment** | Same selection as pools, but a soft `SetThreadIdealProcessorEx` hint instead of a hard pin (v3 parses and validates `ideal+=`; actuation lands in step 5 — see [Ideal Processor Assignment](#ideal-processor-assignment)) |
+| **Ideal Processor Assignment** | Same selection as pools, but a soft `SetThreadIdealProcessorEx` hint instead of a hard pin; sticky per-thread, restore-on-demote, processor-group aware |
 | **I/O Priority** | VeryLow, Low, Normal, High (requires admin for High) |
 | **Memory Priority** | VeryLow, Low, Medium, BelowNormal, Normal |
 | **Timer Resolution** | Configure system timer resolution for tighter loops |
@@ -117,7 +117,7 @@ An `ideal+={ ... }` rule assigns preferred processors to the most CPU-active thr
 cs2.exe: ... ; ideal+={ cpus=*5; on=cs2.exe } ; ideal+={ cpus=*6; on=nvwgf2umx.dll }
 ```
 
-> **Current state (step 5 pending):** v3 parses and validates `ideal+=` (so configs are forward-ready and `-migrate` output is complete), but actuation is not wired yet — rules carrying `ideal+=` log one warning at load and the hints are not applied until step 5 lands. The v2 engine's ideal implementation is unaffected and remains available to legacy v2 configs.
+Hints are sticky per thread (a rank swap among selected threads costs zero syscalls), the previous OS ideal is restored when a thread falls out of selection, and an already-suitable existing ideal is claimed in place without a syscall. Ideal rules are an independent layer: they may target pool-pinned threads on purpose (e.g. preferred core inside a pinned set).
 
 ### Ideal Processor Reset
 
@@ -407,7 +407,7 @@ See [`is_new_error()`](docs/en-US/logging.rs/is_new_error.md) for error deduplic
 
 2. **Job Object Affinity ≤64 cores**: The `JOB_OBJECT_LIMIT_AFFINITY` mask is a 64-bit value, limiting kernel-enforced job object affinity to a single processor group (≤64 logical processors). Jobs will not be created for CPU specs where all indices are ≥64.
 
-3. **Multi-group/NUMA systems**: This project has not been tested on multi-processor-group or NUMA systems. v3 pools pin via cpu sets (group-aware by design), but the legacy `ideal` path and v2 engine still assume processor group 0; full group-awareness for `ideal+=` lands with its step-5 actuation. Systems with >64 logical processors or multiple CPU groups may experience unexpected behavior.
+3. **Multi-group/NUMA systems**: This project has not been tested on multi-processor-group or NUMA systems. v3 pools and `ideal+=` map flat indices through the cpu-set enumeration (group-aware by design); the legacy v2 `ideal` path still assumes processor group 0. Systems with >64 logical processors or multiple CPU groups may experience unexpected behavior.
 
 4. **Protected processes**: Processes like `csrss.exe` and `smss.exe` cannot be modified, even with admin privileges.
 

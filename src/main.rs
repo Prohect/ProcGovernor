@@ -163,7 +163,7 @@ fn apply_config(
     if let (Some(rt), Some(lg)) = (runtime3, ledger)
         && !thread_level_applied.contains(pid)
         && let Some(rule) = rt.rule_for(name)
-        && (!rule.pools.is_empty() || rule.track != 0)
+        && (!rule.pools.is_empty() || !rule.ideals.is_empty() || rule.track != 0)
     {
         engine3::apply_rule(*pid, name, rule, rt, lg, engine3_state, threads(), cli.dry_run, &mut result);
         thread_level_applied.push(*pid);
@@ -605,7 +605,7 @@ fn main() -> windows::core::Result<()> {
                             engine3_state.touch_alive(*pid);
                             continue;
                         }
-                        if thread_level_applied.contains(pid) || (rule.pools.is_empty() && rule.track == 0) {
+                        if thread_level_applied.contains(pid) || (rule.pools.is_empty() && rule.ideals.is_empty() && rule.track == 0) {
                             continue;
                         }
                         let Some(process) = processes.pid_to_process.get(pid) else {

@@ -190,11 +190,21 @@ top-n chosen with hysteresis (keep-pass then promote-pass).
 
 Placement:
 
-1. Tier 1 - top `min(n, C * k)` threads: each is pinned to `span` logical
+1. Tier 1 - `min(n, C * k)` threads, chosen with TIER-MEMBERSHIP DEBOUNCE:
+   a tier-1 incumbent that is still selected keeps tier 1 regardless of this
+   loop's rank; only a fully UNSELECTED incumbent frees its slot, which the
+   top-ranked challenger (including a tier-2 floater) then takes. Selection
+   hysteresis alone cannot stabilize the [C*floor(ratio) .. C*ratio]
+   boundary because both boundary threads stay selected - without this rule,
+   workers whose roles rotate (live: cs2 tier0.dll) swap pin+boost /
+   float+restore every loop. Each tier-1 thread is pinned to `span` logical
    cpus chosen by the DEAL SEQUENCE of the pool: all cores' first SMT
    siblings in pool order, then all second siblings, and so on (HT off: just
-   the cores in order). New assignments take the next `span` free slots in
-   ring order (wrapping), so a span-2 thread lands on two DIFFERENT physical
+   the cores in order). New assignments take the next `span` slots in ring
+   order (modular), SKIPPING slots held by kept incumbents - a blind cursor
+   can double-book a kept single slot while another sits idle after a rank
+   change (found while fixing the debounce). Incumbents deal before
+   challengers. A span-2 thread lands on two DIFFERENT physical
    cores whenever the ring allows - full-core capacity, not two hyperthreads
    of one core. Reference vectors (the design's original examples): HT off,
    pool 5-7, span=2 -> T1={5,6} T2={7,5} T3={6,7}; HT on, physical cores
@@ -319,9 +329,11 @@ can paste them into configs.
 
 ## 7. Implementation steps
 
-Status: steps 1-4 IMPLEMENTED (uncommitted working tree; 60 lib tests pass,
-zero new clippy warnings, runtime-accepted on a live hybrid machine).
-Additive only until step 4: the v2 parser and engine keep working untouched.
+Status: steps 1-5 IMPLEMENTED (78 lib tests pass, zero new clippy warnings,
+E2E-verified on a live hybrid machine: pool scenarios A-F plus ideal hints).
+That covers the ideal+= port (step 5's core); what remains of step 5 is
+hardening, per-symbol docs regen, and moving the v2 parser behind -legacy.
+Additive throughout: the v2 parser and engine keep working untouched.
 
 1. `src/topology.rs` + `-topology` CLI mode.
 2. `src/config3/` - `cpu_expr.rs` + `mod.rs`: full v3 parser producing typed

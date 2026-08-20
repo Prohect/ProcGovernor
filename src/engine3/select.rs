@@ -211,22 +211,31 @@ fn deal_ring(free: &[FreeCore]) -> Vec<u32> {
 
 /// Two-tier placement (design 3.1 + the 3.2 runtime starvation ruling).
 ///
-/// tier1 capacity = free_cores * floor(ratio); the top of the selection gets
-/// a dealt slot set, everything beyond floats as tier 2. This one rule covers
-/// both fractional-ratio overflow (design's 2.7 example) and ledger
-/// starvation (fewer free cores than declared), per 3.2's "uniform overflow
-/// rule".
+/// tier1 capacity = free_cores * floor(ratio); everything beyond floats as
+/// tier 2. This one rule covers both fractional-ratio overflow (design's 2.7
+/// example) and ledger starvation (fewer free cores than declared), per
+/// 3.2's "uniform overflow rule".
 ///
-/// Tier-1 slots come from the deal ring: a NEW assignment takes the next
-/// `span` slots starting at the loop's deal cursor (wrapping; deduped, so a
-/// ring starved below `span` by ledger/mask shrinkage simply yields what is
-/// left), and the cursor then advances by `span`. The cursor resets every
-/// loop and kept placements do not move it: dealing is deliberately
-/// occupancy-blind, so sets may overlap when a pool demands more slots than
-/// the ring holds (ratio > 1 sharing, or n * span > ring length - the
-/// design's own reference vectors do exactly this). Rationale (3.1): cores in
-/// one pool are same-cluster, same-class by construction, so balancing adds
-/// nothing.
+/// TIER MEMBERSHIP IS DEBOUNCED: a tier-1 incumbent (key of `current`) that
+/// is still selected KEEPS tier 1 regardless of this loop's rank, and only a
+/// fully unselected incumbent frees its slot for the top-ranked challenger.
+/// Without this, threads whose workload rotates rank (game worker pools
+/// alternating roles) swap pin+boost / float+restore across the
+/// [C*floor(ratio)] boundary every single loop - observed live on cs2's
+/// tier0.dll workers churning every 16s. Selection hysteresis alone cannot
+/// stop it because BOTH boundary threads stay selected; the tier assignment
+/// needs its own keep preference, mirroring the selection keep-pass one
+/// level down.
+///
+/// Tier-1 slots come from the DEAL RING minus the slots held by kept
+/// incumbents (skipping them is what prevents double-booking a single free
+/// slot while another sits idle after a rank change): the j-th new
+/// assignment takes `span` slots at ring position j*span, modular - demand
+/// beyond the ring wraps and shares (ratio > 1, or n * span > ring length -
+/// the design's own reference vectors do exactly this), and a ring shrunk
+/// below `span` by ledger/mask filtering dedupes to what is left. Rationale
+/// (3.1): cores in one pool are same-cluster, same-class by construction, so
+/// balancing adds nothing.
 ///
 /// Placements are STICKY: a still-selected thread keeps its current slot set
 /// while every slot of it is still free, i.e. still part of this loop's ring
@@ -249,33 +258,61 @@ pub fn place(selected: &[u32], ratio: f64, span: usize, free: &[FreeCore], curre
     }
     let in_ring: HashSet<u32> = ring.iter().copied().collect();
 
+    // Tier-1 keep preference (the boundary debounce): incumbents first, in
+    // this loop's rank order, then the top-ranked challengers for any slots
+    // freed by unselected incumbents.
+    let mut tier1: Vec<u32> = selected.iter().copied().filter(|tid| current.contains_key(tid)).take(t1).collect();
+    if tier1.len() < t1 {
+        tier1.extend(
+            selected
+                .iter()
+                .copied()
+                .filter(|tid| !current.contains_key(tid))
+                .take(t1 - tier1.len()),
+        );
+    }
+    let tier1_set: HashSet<u32> = tier1.iter().copied().collect();
+
     let mut kept: HashSet<u32> = HashSet::default();
-    for &tid in &selected[..t1] {
+    let mut kept_slots: HashSet<u32> = HashSet::default();
+    for &tid in &tier1 {
         if let Some(set) = current.get(&tid)
             && set.iter().all(|s| in_ring.contains(s))
         {
             kept.insert(tid);
+            kept_slots.extend(set.iter().copied());
             out.push((tid, Tier::Tier1(set.clone())));
         }
     }
-    let mut cursor = 0usize;
-    for &tid in &selected[..t1] {
+    // The deal walks the ring modulo its length, skipping incumbent slots.
+    // With no incumbents this is exactly the reference-vector ring walk.
+    let avail: Vec<u32> = ring.iter().copied().filter(|s| !kept_slots.contains(s)).collect();
+    let mut j = 0usize;
+    for &tid in &tier1 {
         if kept.contains(&tid) {
             continue;
         }
-        let mut set: Vec<u32> = Vec::with_capacity(span.min(ring.len()));
+        if avail.is_empty() {
+            // Incumbents consumed the whole ring: nothing to deal, float
+            // instead of double-booking a kept slot.
+            out.push((tid, Tier::Tier2));
+            continue;
+        }
+        let mut set: Vec<u32> = Vec::with_capacity(span.min(avail.len()));
         for i in 0..span {
-            let slot = ring[(cursor + i) % ring.len()];
+            let slot = avail[(j * span + i) % avail.len()];
             if !set.contains(&slot) {
                 set.push(slot);
             }
         }
         set.sort_unstable();
-        cursor = (cursor + span) % ring.len();
+        j += 1;
         out.push((tid, Tier::Tier1(set)));
     }
-    for &tid in &selected[t1..] {
-        out.push((tid, Tier::Tier2));
+    for &tid in selected {
+        if !tier1_set.contains(&tid) {
+            out.push((tid, Tier::Tier2));
+        }
     }
     out
 }
@@ -746,8 +783,52 @@ mod tests {
         let mut current = HashMap::default();
         current.insert(11u32, vec![1, 99]);
         let placed = place(&[10, 11], 1.0, 2, &free, &current);
-        // tid 10 dealt [0,1] (cursor 0..2), tid 11 re-dealt [2,0] -> [0,2].
-        assert_eq!(placed, vec![(10, Tier::Tier1(vec![0, 1])), (11, Tier::Tier1(vec![0, 2]))]);
+        // Incumbents deal before challengers (debounce order): 11 takes ring
+        // positions 0..2 -> [0,1], challenger 10 gets [2,0] -> [0,2].
+        assert_eq!(placed, vec![(11, Tier::Tier1(vec![0, 1])), (10, Tier::Tier1(vec![0, 2]))]);
+    }
+
+    // ---- tier boundary debounce (live cs2 churn) ----
+
+    #[test]
+    fn tier1_incumbents_keep_tier_across_boundary_rank_swaps() {
+        // C=2, ratio=1.5 -> tier-1 capacity 2, selection size 3. The floater
+        // outranks BOTH incumbents this loop: without the debounce it would
+        // evict one (pin/boost <-> float/restore churn every loop, seen live
+        // on cs2's tier0.dll workers). Incumbents must keep tier 1.
+        let free = free_cores(2);
+        let mut current = HashMap::default();
+        current.insert(10u32, vec![0]);
+        current.insert(11u32, vec![1]);
+        let placed = place(&[12, 10, 11], 1.5, 1, &free, &current);
+        assert_eq!(
+            placed,
+            vec![(10, Tier::Tier1(vec![0])), (11, Tier::Tier1(vec![1])), (12, Tier::Tier2)]
+        );
+    }
+
+    #[test]
+    fn tier1_slot_frees_only_when_incumbent_unselected() {
+        // Incumbent 11 dropped out of the selection entirely: challenger 12
+        // (top ranked) takes the freed tier-1 slot.
+        let free = free_cores(2);
+        let mut current = HashMap::default();
+        current.insert(10u32, vec![0]);
+        current.insert(11u32, vec![1]);
+        let placed = place(&[12, 10], 1.5, 1, &free, &current);
+        assert_eq!(placed, vec![(10, Tier::Tier1(vec![0])), (12, Tier::Tier1(vec![1]))]);
+    }
+
+    #[test]
+    fn fresh_deal_never_double_books_a_kept_slot() {
+        // Incumbent 11 kept slot [0] through a rank swap; the blind ring
+        // cursor would deal newcomer 10 slot [0] too, leaving slot 1 idle.
+        // The deal skips incumbent-held slots instead.
+        let free = free_cores(2);
+        let mut current = HashMap::default();
+        current.insert(11u32, vec![0]);
+        let placed = place(&[10, 11], 1.0, 1, &free, &current);
+        assert_eq!(placed, vec![(11, Tier::Tier1(vec![0])), (10, Tier::Tier1(vec![1]))]);
     }
 
     // ---- demote diff ----

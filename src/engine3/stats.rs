@@ -137,6 +137,12 @@ pub struct PidState {
     /// phase cannot reset another pool's streaks (v2 bug 1, fixed by
     /// construction through scoping).
     pub streaks: HashMap<usize, HashMap<u32, u8>>,
+    /// Applied ideal hints per ideal-rule index (design 4). Independent of
+    /// `placed`: an ideal hint is a soft dispatcher nudge that may target
+    /// pool-pinned threads (e.g. preferred core inside a pinned set).
+    pub ideal_assigned: HashMap<usize, HashMap<u32, crate::engine3::ideal::IdealAssign>>,
+    /// Hysteresis streaks per ideal-rule index, same scoping as pools.
+    pub ideal_streaks: HashMap<usize, HashMap<u32, u8>>,
     /// Dedup for "pool found zero free cores" logs (pool indices); cleared on
     /// config reload together with the rest of the pid state.
     starved_logged: HashSet<usize>,
@@ -151,6 +157,8 @@ impl PidState {
             threads: HashMap::default(),
             placed: HashMap::default(),
             streaks: HashMap::default(),
+            ideal_assigned: HashMap::default(),
+            ideal_streaks: HashMap::default(),
             starved_logged: HashSet::default(),
         }
     }

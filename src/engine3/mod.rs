@@ -13,6 +13,7 @@
 //! the per-loop ledger build, and the v3 hot-reload path.
 
 pub mod actuate;
+pub mod ideal;
 pub mod ledger;
 pub mod select;
 pub mod stats;
@@ -47,6 +48,8 @@ pub struct Rule3 {
     pub track: u32,
     /// Pools in declaration order; earlier pools pick first.
     pub pools: Vec<Pool>,
+    /// Ideal hint rules in declaration order; applied after pools (design 4).
+    pub ideals: Vec<config3::IdealRule>,
 }
 
 /// The v3 runtime next to the translated ConfigResult: pool rules, global
@@ -94,20 +97,7 @@ pub fn load(path: &str) -> Result<Loaded3, LoadFailed> {
     };
     let topo = Topology::detect();
     let builtins = Builtins::from_topology(&topo);
-    let mut cfg = config3::parse(&content, &builtins);
-    if cfg.is_valid() {
-        // ideal+= application lands in step 5; surface it once per carrying
-        // rule instead of silently ignoring the policy.
-        for rule in &cfg.rules {
-            if !rule.ideals.is_empty() {
-                cfg.warnings.push(format!(
-                    "Line {}: {}: ideal+= not yet applied (step 5)",
-                    rule.line,
-                    rule.names.join(", ")
-                ));
-            }
-        }
-    }
+    let cfg = config3::parse(&content, &builtins);
     cfg.print_report();
     if !cfg.is_valid() {
         return Err(LoadFailed);
@@ -149,6 +139,7 @@ fn translate(cfg: &config3::Config, topo: Topology) -> Loaded3 {
             every: rule.every,
             track: rule.track.unwrap_or(0),
             pools: rule.pools.clone(),
+            ideals: rule.ideals.clone(),
         });
     }
     Loaded3 {
@@ -250,7 +241,7 @@ pub fn apply_rule(
     let deltas = stats::measured_deltas(state);
     // Module resolution walks the process module list; skip it entirely when
     // no pool filters on modules.
-    let needs_modules = rule.pools.iter().any(|p| !p.on.is_empty());
+    let needs_modules = rule.pools.iter().any(|p| !p.on.is_empty()) || rule.ideals.iter().any(|i| !i.on.is_empty());
     let measured: Vec<(u32, u64, String)> = deltas
         .iter()
         .map(|&(tid, delta)| {
@@ -347,6 +338,51 @@ pub fn apply_rule(
             placed_pool.insert(tid, pool_idx);
             selected_all.insert(tid);
         }
+    }
+
+    // Ideal hints run after pools: they are an independent soft layer (v2
+    // parity) and may deliberately target pool-pinned threads - cs2's config
+    // hints the cs2.exe thread's preferred core INSIDE its pool-pinned set.
+    // Pool placement state therefore plays no role in ideal candidacy.
+    for (ideal_idx, irule) in rule.ideals.iter().enumerate() {
+        if irule.cpus.is_empty() {
+            continue;
+        }
+        let hyst = irule.hyst.unwrap_or(global_hyst);
+        let mut assigned = state.ideal_assigned.remove(&ideal_idx).unwrap_or_default();
+        let mut cands: Vec<select::Cand> = measured
+            .iter()
+            .filter_map(|&(tid, delta, ref module)| {
+                if !irule.on.is_empty() && !irule.on.iter().any(|(p, _)| module.starts_with(p.as_str())) {
+                    return None;
+                }
+                Some(select::Cand {
+                    tid,
+                    delta,
+                    placed: assigned.contains_key(&tid),
+                    starved: false,
+                })
+            })
+            .collect();
+        let selected = {
+            let streaks = state.ideal_streaks.entry(ideal_idx).or_default();
+            let cand_deltas: Vec<(u32, u64)> = cands.iter().map(|c| (c.tid, c.delta)).collect();
+            select::update_streaks(streaks, &cand_deltas, &hyst);
+            select::select_top(&mut cands, streaks, irule.cpus.len(), &hyst)
+        };
+        let (assigns, releases) = ideal::decide_ideal(&selected, &irule.cpus, &assigned, &live);
+        ideal::apply_ideal(
+            pid,
+            name,
+            &irule.cpus,
+            &assigns,
+            &releases,
+            &mut assigned,
+            &mut state.threads,
+            dry_run,
+            result,
+        );
+        state.ideal_assigned.insert(ideal_idx, assigned);
     }
 
     let demoted = select::demote_diff(&placed_at_start, &selected_all, &live);

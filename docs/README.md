@@ -58,4 +58,4 @@ Translate to other locales after documenting to en-US done.
 Always leave a git commit SHA as a clickable link at the bottom of every doc file.
 
 ## Current commit
-*Documented for Commit: [facc6e1](https://github.com/Prohect/cs2UtilityEndPositionCacheServer/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*

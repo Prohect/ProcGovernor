@@ -8,4 +8,4 @@
 
 ## ProcGovernor
 
-Read `README_src_outline.md` if you need to understand the project's source code outline.
+Read `README_src_outline.md` by `terminal` cat if you need to understand the project's source code outline.

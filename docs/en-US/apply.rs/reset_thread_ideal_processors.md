@@ -4,7 +4,7 @@ Resets ideal processor assignments for all threads in a process after an affinit
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L219-226
+```ProcGovernor/src/apply.rs#L253-260
 pub fn reset_thread_ideal_processors<'a>(
     pid: u32,
     config: &ProcessLevelConfig,
@@ -47,21 +47,21 @@ This function does not return a value. Results are accumulated in `apply_config_
 
 ## Remarks
 
-When Windows changes a process's affinity mask, thread ideal processor assignments may become stale — a thread could retain an ideal processor hint pointing at a CPU no longer in the affinity set. This function corrects that by reassigning ideal processors across the new CPU set.
+When Windows changes a process's affinity mask, thread ideal processor assignments may become stale - a thread could retain an ideal processor hint pointing at a CPU no longer in the affinity set. This function corrects that by reassigning ideal processors across the new CPU set.
 
 ### Algorithm
 
-1. **Early exit** — If `cpus` is empty, returns immediately. In dry-run mode, records a summary change message and returns.
-2. **Collect thread times** — Iterates all threads and pairs each TID with its total CPU time (`KernelTime + UserTime`).
-3. **Sort descending** — Sorts threads by total CPU time in descending order so the busiest threads are assigned first.
-4. **Random offset** — Generates a random `u8` shift value to randomize the starting position in the CPU list. This prevents the same CPUs from always receiving the highest-activity threads across successive calls.
-5. **Round-robin assignment** — For each thread (in sorted order):
+1. **Early exit** - If `cpus` is empty, returns immediately. In dry-run mode, records a summary change message and returns.
+2. **Collect thread times** - Iterates all threads and pairs each TID with its total CPU time (`KernelTime + UserTime`).
+3. **Sort descending** - Sorts threads by total CPU time in descending order so the busiest threads are assigned first.
+4. **Random offset** - Generates a random `u8` shift value to randomize the starting position in the CPU list. This prevents the same CPUs from always receiving the highest-activity threads across successive calls.
+5. **Round-robin assignment** - For each thread (in sorted order):
    - Opens a thread handle via [`get_thread_handle`](../winapi.rs/get_thread_handle.md).
    - Selects a write handle, preferring `w_handle` over `w_limited_handle`.
    - Computes the target CPU as `cpus[(success_count + random_shift) % cpu_count]`.
    - Calls `SetThreadIdealProcessorEx` with processor group 0 and the target CPU number.
    - On failure, logs via [`log_error_if_new`](log_error_if_new.md). On success, increments the success counter.
-6. **Summary** — Records a single change entry: `"reset ideal processor for {N} threads"`.
+6. **Summary** - Records a single change entry: `"reset ideal processor for {N} threads"`.
 
 ### Platform notes
 
@@ -94,4 +94,4 @@ When Windows changes a process's affinity mask, thread ideal processor assignmen
 | [ApplyConfigResult](ApplyConfigResult.md) | Accumulator for changes and errors |
 | [ProcessLevelConfig](../config.rs/ProcessLevelConfig.md) | Process-level configuration struct |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

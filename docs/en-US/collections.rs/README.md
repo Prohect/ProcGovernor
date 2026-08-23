@@ -6,7 +6,7 @@ The `collections` module defines performance-oriented type aliases and pre-tuned
 
 | Name | Underlying Type | Description |
 |------|----------------|-------------|
-| `HashMap<K, V>` | `FxHashMap<K, V>` ([rustc-hash](https://crates.io/crates/rustc-hash)) | Drop-in replacement for `std::collections::HashMap` that uses the Fx hash algorithm. Significantly faster for small, integer, or pointer-sized keys common in process/thread ID lookups. Not cryptographically secure — acceptable because all keys originate from trusted local system data. |
+| `HashMap<K, V>` | `FxHashMap<K, V>` ([rustc-hash](https://crates.io/crates/rustc-hash)) | Drop-in replacement for `std::collections::HashMap` that uses the Fx hash algorithm. Significantly faster for small, integer, or pointer-sized keys common in process/thread ID lookups. Not cryptographically secure - acceptable because all keys originate from trusted local system data. |
 | `HashSet<V>` | `FxHashSet<V>` ([rustc-hash](https://crates.io/crates/rustc-hash)) | Drop-in replacement for `std::collections::HashSet` backed by the same Fx hash algorithm. Used for deduplication of PIDs, TIDs, and error tracking sets. |
 | `List<E>` | `SmallVec<E>` ([smallvec](https://crates.io/crates/smallvec)) | Stack-allocated vector that spills to the heap only when the element count exceeds the inline capacity encoded in the type parameter `E` (e.g., `[u32; 32]` stores up to 32 `u32` values on the stack). Eliminates heap allocation for the common case of small CPU index lists and thread ID vectors. |
 
@@ -22,7 +22,7 @@ The `collections` module defines performance-oriented type aliases and pre-tuned
 |------|------|-------|-------------|
 | `PIDS` | `usize` | `256` | Inline capacity for process ID lists. Sized to cover the typical number of managed processes without heap allocation. Used as the type parameter in `List<[u32; PIDS]>`. |
 | `TIDS_FULL` | `usize` | `96` | Inline capacity for full thread ID lists per process. Accommodates heavyweight applications (games, browsers) that may spawn many threads. |
-| `TIDS_CAPED` | `usize` | `32` | Inline capacity for capped (filtered) thread ID lists. Used when only a subset of threads — such as prime thread candidates — needs to be tracked. |
+| `TIDS_CAPED` | `usize` | `32` | Inline capacity for capped (filtered) thread ID lists. Used when only a subset of threads - such as prime thread candidates - needs to be tracked. |
 | `CONSUMER_CPUS` | `usize` | `32` | Inline capacity for CPU index arrays in affinity, CPU set, and prime thread specifications. Covers consumer-grade processors up to 32 logical cores without heap allocation. |
 | `PENDING` | `usize` | `16` | Inline capacity for pending operation queues such as deferred thread promotions or demotions within a single apply cycle. |
 
@@ -68,4 +68,4 @@ pub const PENDING: usize = 16;
 | Prime thread scheduler | [PrimeThreadScheduler](../scheduler.rs/PrimeThreadScheduler.md) |
 | Process snapshot data | [ProcessEntry](../process.rs/ProcessEntry.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

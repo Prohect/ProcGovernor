@@ -12,18 +12,18 @@ pub fn cpusetids_from_mask(mask: usize) -> List<[u32; CONSUMER_CPUS]>
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `mask` | `usize` | A bitmask where bit *N* represents logical processor *N*. For example, `0x15` (binary `10101`) represents processors 0, 2, and 4. Only the lower 64 bits are meaningful; processors with index ≥ 64 are silently skipped. |
+| `mask` | `usize` | A bitmask where bit *N* represents logical processor *N*. For example, `0x15` (binary `10101`) represents processors 0, 2, and 4. Only the lower 64 bits are meaningful; processors with index >= 64 are silently skipped. |
 
 ## Return value
 
-`List<[u32; CONSUMER_CPUS]>` — A stack-allocated list of CPU Set IDs corresponding to the logical processors indicated by the set bits in `mask`. Returns an empty list if `mask` is `0`.
+`List<[u32; CONSUMER_CPUS]>` - A stack-allocated list of CPU Set IDs corresponding to the logical processors indicated by the set bits in `mask`. Returns an empty list if `mask` is `0`.
 
 ## Remarks
 
 - The function acquires a lock on the [CPU_SET_INFORMATION](README.md) cache and iterates over all [CpuSetData](CpuSetData.md) entries. For each entry whose `logical_processor_index` corresponds to a set bit in `mask`, the entry's `id` is appended to the result.
-- The bit test is performed as `(1usize << logical_processor_index) & mask != 0`, which limits the function to processors 0–63 within a single processor group. Entries with `logical_processor_index >= 64` are excluded by an explicit bounds check.
+- The bit test is performed as `(1usize << logical_processor_index) & mask != 0`, which limits the function to processors 0-63 within a single processor group. Entries with `logical_processor_index >= 64` are excluded by an explicit bounds check.
 - This function is the mask-based counterpart to [cpusetids_from_indices](cpusetids_from_indices.md), which accepts an explicit list of processor indices instead of a bitmask.
-- Currently marked `#[allow(dead_code)]` — available for use but not called in the current codebase.
+- Currently marked `#[allow(dead_code)]` - available for use but not called in the current codebase.
 
 ### Relationship to affinity masks
 
@@ -48,10 +48,10 @@ The function performs a single pass over the cached CPU set data (one entry per 
 | Topic | Link |
 |-------|------|
 | Index-based conversion | [cpusetids_from_indices](cpusetids_from_indices.md) |
-| Reverse: CPU Set IDs → indices | [indices_from_cpusetids](indices_from_cpusetids.md) |
-| Reverse: CPU Set IDs → mask | [mask_from_cpusetids](mask_from_cpusetids.md) |
+| Reverse: CPU Set IDs -> indices | [indices_from_cpusetids](indices_from_cpusetids.md) |
+| Reverse: CPU Set IDs -> mask | [mask_from_cpusetids](mask_from_cpusetids.md) |
 | Filter indices by mask | [filter_indices_by_mask](filter_indices_by_mask.md) |
 | CPU set topology cache | [CpuSetData](CpuSetData.md) |
 | Module overview | [winapi.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

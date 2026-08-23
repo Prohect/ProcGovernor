@@ -4,7 +4,7 @@ Accumulator for collecting changes and errors that occur during configuration ap
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L31-35
+```ProcGovernor/src/apply.rs#L32-36
 #[derive(Debug, Default)]
 pub struct ApplyConfigResult {
     pub changes: Vec<String>,
@@ -23,7 +23,7 @@ pub struct ApplyConfigResult {
 
 ### new
 
-```ProcGovernor/src/apply.rs#L38-40
+```ProcGovernor/src/apply.rs#L39-41
 pub fn new() -> Self
 ```
 
@@ -31,7 +31,7 @@ Creates a new `ApplyConfigResult` with empty `changes` and `errors` vectors. Del
 
 ### add_change
 
-```ProcGovernor/src/apply.rs#L45-47
+```ProcGovernor/src/apply.rs#L46-48
 pub fn add_change(&mut self, change: String)
 ```
 
@@ -45,7 +45,7 @@ Appends a change description to the `changes` vector.
 
 ### add_error
 
-```ProcGovernor/src/apply.rs#L51-53
+```ProcGovernor/src/apply.rs#L52-54
 pub fn add_error(&mut self, error: String)
 ```
 
@@ -59,7 +59,7 @@ Appends an error description to the `errors` vector.
 
 ### is_empty
 
-```ProcGovernor/src/apply.rs#L55-57
+```ProcGovernor/src/apply.rs#L56-58
 pub fn is_empty(&self) -> bool
 ```
 
@@ -67,7 +67,7 @@ Returns `true` if both `changes` and `errors` are empty, indicating that no obse
 
 **Return value**
 
-`bool` — `true` when neither changes nor errors were recorded.
+`bool` - `true` when neither changes nor errors were recorded.
 
 ## Remarks
 
@@ -91,4 +91,4 @@ Returns `true` if both `changes` and `errors` are empty, indicating that no obse
 | Module overview | [apply.rs](README.md) |
 | Error deduplication helper | [log_error_if_new](log_error_if_new.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

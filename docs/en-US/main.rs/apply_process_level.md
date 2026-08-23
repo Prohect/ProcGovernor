@@ -1,6 +1,6 @@
 # apply_process_level function (main.rs)
 
-Applies job object affinity (kernel-enforced via Windows Job Objects), then opens a process handle for the given PID and applies all remaining process-level settings — priority class, CPU affinity mask, default CPU set, IO priority, and memory priority — in a single pass. This is the process-level wrapper called once per process when it first matches a configuration rule (or every iteration if continuous apply is enabled).
+Applies job object affinity (kernel-enforced via Windows Job Objects), then opens a process handle for the given PID and applies all remaining process-level settings - priority class, CPU affinity mask, default CPU set, IO priority, and memory priority - in a single pass. This is the process-level wrapper called once per process when it first matches a configuration rule (or every iteration if continuous apply is enabled).
 
 ## Syntax
 
@@ -35,7 +35,7 @@ When **true**, all downstream `apply_*` functions record what *would* change wit
 
 `job_manager: &mut JobObjectManager`
 
-The job object manager that caches and manages named Windows Job Objects for kernel-enforced CPU affinity. See [`JobObjectManager`](../job_object.rs/JobObjectManager.md).
+The job object manager that caches and manages named Windows Job Objects for kernel-enforced CPU affinity. Passed to [`apply_job_object_affinity`](../apply.rs/apply_job_object_affinity.md). See [`JobObjectManager`](../job_object.rs/JobObjectManager.md).
 
 `apply_configs: &mut ApplyConfigResult`
 
@@ -49,14 +49,14 @@ This function does not return a value. All outcomes (changes applied, errors enc
 
 The function follows a fixed order of operations:
 
-1. **Apply job object affinity** — Delegates to [`apply_job_object_affinity`](../apply.rs/apply_job_object_affinity.md). This is done before opening the process handle so the job assignment and soft affinity are applied in sequence in a single process-level apply pass.
-2. **Open handle** — Calls [`get_process_handle`](../winapi.rs/get_process_handle.md) to obtain a [`ProcessHandle`](../winapi.rs/ProcessHandle.md). If the handle cannot be opened (e.g., access denied, process exited), the function returns immediately with no effect and no error recorded.
-3. **Apply priority** — Delegates to [`apply_priority`](../apply.rs/apply_priority.md).
-4. **Apply affinity** — Delegates to [`apply_affinity`](../apply.rs/apply_affinity.md). A local `current_mask` variable is passed to capture the process's current affinity mask for downstream use.
-5. **Apply CPU set** — Delegates to [`apply_process_default_cpuset`](../apply.rs/apply_process_default_cpuset.md).
-6. **Apply IO priority** — Delegates to [`apply_io_priority`](../apply.rs/apply_io_priority.md).
-7. **Apply memory priority** — Delegates to [`apply_memory_priority`](../apply.rs/apply_memory_priority.md).
-8. **Drop handle** — The `ProcessHandle` is explicitly dropped after all operations complete.
+1. **Apply job object affinity** - Delegates to [`apply_job_object_affinity`](../apply.rs/apply_job_object_affinity.md). It runs **before** the process handle is opened so the kernel-enforced job assignment and the soft affinity are applied in sequence with the same valid process handle context. This ordering matters because job object affinity is assigned to the job, not the process handle, and must be in effect before the later per-process soft-affinity calls so a process cannot escape to an excluded core between the two.
+2. **Open handle** - Calls [`get_process_handle`](../winapi.rs/get_process_handle.md) to obtain a [`ProcessHandle`](../winapi.rs/ProcessHandle.md). If the handle cannot be opened (e.g., access denied, process exited), the function returns immediately with no effect and no error recorded.
+3. **Apply priority** - Delegates to [`apply_priority`](../apply.rs/apply_priority.md).
+4. **Apply affinity** - Delegates to [`apply_affinity`](../apply.rs/apply_affinity.md). A local `current_mask` variable is passed to capture the process's current affinity mask for downstream use.
+5. **Apply CPU set** - Delegates to [`apply_process_default_cpuset`](../apply.rs/apply_process_default_cpuset.md).
+6. **Apply IO priority** - Delegates to [`apply_io_priority`](../apply.rs/apply_io_priority.md).
+7. **Apply memory priority** - Delegates to [`apply_memory_priority`](../apply.rs/apply_memory_priority.md).
+8. **Drop handle** - The `ProcessHandle` is explicitly dropped after all operations complete.
 
 Each `apply_*` function independently checks whether its corresponding config field is set to `None` and short-circuits if so. This means a config that only specifies priority and affinity will not touch IO or memory priority.
 
@@ -68,7 +68,7 @@ The `threads` closure is only invoked if an `apply_*` function actually needs th
 
 | | |
 |---|---|
-| **Module** | [`src/main.rs`](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf/src/main.rs) |
+| **Module** | [`src/main.rs`](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0/src/main.rs) |
 | **Callers** | [`apply_config`](apply_config.md) |
 | **Callees** | [`get_process_handle`](../winapi.rs/get_process_handle.md), [`apply_job_object_affinity`](../apply.rs/apply_job_object_affinity.md), [`apply_priority`](../apply.rs/apply_priority.md), [`apply_affinity`](../apply.rs/apply_affinity.md), [`apply_process_default_cpuset`](../apply.rs/apply_process_default_cpuset.md), [`apply_io_priority`](../apply.rs/apply_io_priority.md), [`apply_memory_priority`](../apply.rs/apply_memory_priority.md) |
 | **Win32 API** | None directly (delegated to callees) |
@@ -86,4 +86,4 @@ The `threads` closure is only invoked if an `apply_*` function actually needs th
 | Configuration struct | [`ProcessLevelConfig`](../config.rs/ProcessLevelConfig.md) |
 | Result accumulator | [`ApplyConfigResult`](../apply.rs/ApplyConfigResult.md) |
 
-*Documented for Commit: [e8d16f2](https://github.com/Prohect/ProcGovernor/tree/e8d16f2bb3258b3aa6d761002188fe68b71ca85f)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

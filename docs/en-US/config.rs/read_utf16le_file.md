@@ -16,7 +16,7 @@ The filesystem path to the UTF-16LE encoded file to read. The path is passed dir
 
 ## Return value
 
-`Result<String>` — On success, returns `Ok(String)` containing the file's content decoded from UTF-16LE into UTF-8. On failure, returns an `Err` propagated from the underlying `std::fs::read` call (e.g., file not found, permission denied).
+`Result<String>` - On success, returns `Ok(String)` containing the file's content decoded from UTF-16LE into UTF-8. On failure, returns an `Err` propagated from the underlying `std::fs::read` call (e.g., file not found, permission denied).
 
 ## Remarks
 
@@ -36,7 +36,7 @@ If the file has an odd number of bytes, the final byte is silently dropped by `c
 
 ### Lossy conversion
 
-The use of `from_utf16_lossy` means this function never fails due to encoding issues — only I/O errors can cause a failure. Any malformed UTF-16 sequences are replaced with `�` (U+FFFD), which may produce unexpected output but will not panic or return an error.
+The use of `from_utf16_lossy` means this function never fails due to encoding issues - only I/O errors can cause a failure. Any malformed UTF-16 sequences are replaced with the Unicode replacement character (U+FFFD), which may produce unexpected output but will not panic or return an error.
 
 ### Comparison with standard file reading
 
@@ -60,4 +60,4 @@ For files encoded in UTF-8 (the default for ProcGovernor config files), [read_co
 | Standard config reader (UTF-8) | [read_config](read_config.md) |
 | Blacklist reader (UTF-8) | [read_bleack_list](read_bleack_list.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

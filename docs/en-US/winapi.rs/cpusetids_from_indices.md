@@ -16,12 +16,12 @@ pub fn cpusetids_from_indices(cpu_indices: &[u32]) -> List<[u32; CONSUMER_CPUS]>
 
 ## Return value
 
-`List<[u32; CONSUMER_CPUS]>` — A stack-allocated list of CPU Set IDs corresponding to the input indices. The list may be shorter than the input if some indices do not match any entry in the cached CPU set topology. Returns an empty list if `cpu_indices` is empty.
+`List<[u32; CONSUMER_CPUS]>` - A stack-allocated list of CPU Set IDs corresponding to the input indices. The list may be shorter than the input if some indices do not match any entry in the cached CPU set topology. Returns an empty list if `cpu_indices` is empty.
 
 ## Remarks
 
 - The function acquires a lock on the [CPU_SET_INFORMATION](README.md) static cache and iterates through all cached [CpuSetData](CpuSetData.md) entries. For each entry whose `logical_processor_index` appears in the input slice, the entry's `id` is appended to the result list.
-- The CPU set topology is queried once at process startup via `GetSystemCpuSetInformation` and cached for the lifetime of the service. This function does not call any Windows API directly — it only reads the cache.
+- The CPU set topology is queried once at process startup via `GetSystemCpuSetInformation` and cached for the lifetime of the service. This function does not call any Windows API directly - it only reads the cache.
 - The output order follows the iteration order of the cached CPU set data, which matches the system enumeration order (typically ascending by logical processor index).
 - The result uses `List<[u32; CONSUMER_CPUS]>`, a stack-allocated fixed-capacity list from `crate::collections`, avoiding heap allocation for systems with up to `CONSUMER_CPUS` logical processors.
 
@@ -38,10 +38,10 @@ The mapping between indices and IDs is system-specific and determined at boot ti
 
 | Function | Direction |
 |----------|-----------|
-| **cpusetids_from_indices** | Logical index → CPU Set ID |
-| [cpusetids_from_mask](cpusetids_from_mask.md) | Affinity mask → CPU Set ID |
-| [indices_from_cpusetids](indices_from_cpusetids.md) | CPU Set ID → Logical index |
-| [mask_from_cpusetids](mask_from_cpusetids.md) | CPU Set ID → Affinity mask |
+| **cpusetids_from_indices** | Logical index -> CPU Set ID |
+| [cpusetids_from_mask](cpusetids_from_mask.md) | Affinity mask -> CPU Set ID |
+| [indices_from_cpusetids](indices_from_cpusetids.md) | CPU Set ID -> Logical index |
+| [mask_from_cpusetids](mask_from_cpusetids.md) | CPU Set ID -> Affinity mask |
 | [filter_indices_by_mask](filter_indices_by_mask.md) | Logical indices filtered by affinity mask |
 
 ## Requirements
@@ -64,4 +64,4 @@ The mapping between indices and IDs is system-specific and determined at boot ti
 | Mask-based conversion | [cpusetids_from_mask](cpusetids_from_mask.md) |
 | CPU set application | [apply_process_default_cpuset](../apply.rs/apply_process_default_cpuset.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

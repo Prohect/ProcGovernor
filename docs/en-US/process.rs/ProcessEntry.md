@@ -59,14 +59,14 @@ Parses the raw thread array from the snapshot buffer into a `HashMap` keyed by t
 
 **Return value**
 
-`HashMap<u32, SYSTEM_THREAD_INFORMATION>` — A map from each thread's `ClientId.UniqueThread` (cast to `u32`) to its full `SYSTEM_THREAD_INFORMATION` structure.
+`HashMap<u32, SYSTEM_THREAD_INFORMATION>` - A map from each thread's `ClientId.UniqueThread` (cast to `u32`) to its full `SYSTEM_THREAD_INFORMATION` structure.
 
 **Remarks**
 
 - Iterates over `process.NumberOfThreads` entries starting at `threads_base_ptr`.
-- The returned map is freshly constructed on each call; results are not cached within the `ProcessEntry` itself.
+- The returned map is freshly constructed on each call; results are **not** cached within the `ProcessEntry` itself. The callers are therefore expected to cache the result on first access per process entry rather than calling this method repeatedly (it re-parses the whole thread array each time).
 - If `threads_base_ptr` is null (stored as `0usize`), returns an empty map immediately.
-- **Safety:** The pointer arithmetic is valid only while the parent [ProcessSnapshot](ProcessSnapshot.md) is alive and its buffer has not been cleared. Calling this method after the snapshot is dropped is undefined behavior.
+- **Safety:** The pointer arithmetic is valid only while the parent [ProcessSnapshot](ProcessSnapshot.md) is alive and its buffer has not been reused by a subsequent `take()`. Calling this method after the snapshot is dropped is undefined behavior.
 
 ---
 
@@ -81,7 +81,7 @@ Returns the cached lowercase process image name.
 
 **Return value**
 
-`&str` — A borrowed reference to the lowercase name string. Returns `""` for the System Idle Process (PID 0).
+`&str` - A borrowed reference to the lowercase name string. Returns `""` for the System Idle Process (PID 0).
 
 ---
 
@@ -96,7 +96,7 @@ Re-reads the process image name from the `UNICODE_STRING` in its original case.
 
 **Return value**
 
-`String` — The process name preserving the original casing from the kernel, e.g. `"svchost.exe"` or `"MsMpEng.exe"`. Returns an empty string if the image name buffer is null or zero-length.
+`String` - The process name preserving the original casing from the kernel, e.g. `"svchost.exe"` or `"MsMpEng.exe"`. Returns an empty string if the image name buffer is null or zero-length.
 
 **Remarks**
 
@@ -117,7 +117,7 @@ Returns the process identifier.
 
 **Return value**
 
-`u32` — The `UniqueProcessId` field from the native structure, cast through `usize` to `u32`.
+`u32` - The `UniqueProcessId` field from the native structure, cast through `usize` to `u32`.
 
 ---
 
@@ -132,7 +132,7 @@ Returns the number of threads in this process.
 
 **Return value**
 
-`u32` — The `NumberOfThreads` field from the native `SYSTEM_PROCESS_INFORMATION` structure.
+`u32` - The `NumberOfThreads` field from the native `SYSTEM_PROCESS_INFORMATION` structure.
 
 ## Remarks
 
@@ -166,4 +166,4 @@ Cloning a `ProcessEntry` copies the `SYSTEM_PROCESS_INFORMATION` structure by va
 | Thread-level stats tracking | [ThreadStats](../scheduler.rs/ThreadStats.md) |
 | Process handle management | [ProcessHandle](../winapi.rs/ProcessHandle.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

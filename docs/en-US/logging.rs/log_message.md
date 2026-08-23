@@ -12,7 +12,7 @@ pub fn log_message(args: &str)
 
 `args: &str`
 
-The message body to log. This string is appended after the `[HH:MM:SS]` timestamp prefix with no separator space — the caller is responsible for including any leading whitespace or punctuation if desired.
+The message body to log. This string is appended after the `[HH:MM:SS]` timestamp prefix with no separator space - the caller is responsible for including any leading whitespace or punctuation if desired.
 
 ## Return value
 
@@ -43,11 +43,11 @@ The destination is determined by the [`USE_CONSOLE`](README.md) flag:
 | `true` | `stdout` via `writeln!` |
 | `false` | Daily log file at `logs/YYYYMMDD.log` via the [`LOG_FILE`](README.md) static |
 
-Console mode is used during interactive CLI execution (e.g., `--find`, `--apply-once`). File mode is used when running as a Windows service.
+Console mode is used during interactive CLI execution (e.g. `--find`, `--apply-once`). File mode is used when running as a Windows service.
 
 ### Error handling
 
-Write failures (e.g., disk full, broken pipe) are silently ignored — the `writeln!` result is discarded with `let _ = ...`. This prevents a logging failure from crashing the service.
+Write failures (e.g. disk full, broken pipe) are silently ignored - the `writeln!` result is discarded with `let _ = ...`. This prevents a logging failure from crashing the service.
 
 ### Typical usage via macro
 
@@ -80,4 +80,4 @@ crate::logging::log_message(format!(" applied affinity mask 0x{:X} to pid {}", m
 | No-timestamp variant | [log_pure_message](log_pure_message.md) |
 | Find-mode logging | [log_to_find](log_to_find.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

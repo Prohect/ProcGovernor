@@ -28,6 +28,8 @@ The purge follows a mark-and-sweep pattern:
 2. **Re-mark living:** For each `(pid, name)` in `pids_and_names`, if the PID exists in the map and at least one entry's `process_name` matches `name`, the first entry's `alive` flag is set back to `true`.
 3. **Sweep:** Calls `retain` on the outer map, removing any PID whose inner map contains no entries with `alive == true`.
 
+Note that `retain` operates only on the outer, per-PID level. Dead entries inside a retained PID's inner map are left in place; they are re-marked `true` (and thereby kept) if that failure occurs again in a later apply cycle. Because liveness is evaluated per PID, marking a single entry alive in step 2 is sufficient to keep the whole PID from being swept.
+
 ### PID reuse awareness
 
 Because Windows PIDs can be recycled, the re-mark step checks the `process_name` field in addition to the PID. If a PID has been reused by a different process, none of its entries will match the new name, and the stale entries will be swept away. This prevents error deduplication from incorrectly suppressing errors for a new process that happens to receive a recycled PID.
@@ -58,4 +60,4 @@ While [is_new_error](is_new_error.md) adds entries and handles per-PID process-n
 | Failure entry key | [ApplyFailEntry](ApplyFailEntry.md) |
 | Operations enum | [Operation](Operation.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

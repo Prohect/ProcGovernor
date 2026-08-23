@@ -25,7 +25,7 @@ This function does not return a value.
 - This function is called by [PrimeThreadScheduler::drop_process_by_pid](../scheduler.rs/PrimeThreadScheduler.md) during process exit cleanup. Dropping the cache at this point ensures that:
   1. Memory used by the module list is freed promptly when the process is no longer tracked.
   2. If the OS reuses the same PID for a new process, the stale module list from the old process will not be returned by [resolve_address_to_module](resolve_address_to_module.md).
-- The function does **not** close any handles — module enumeration uses a temporary handle opened and closed within [enumerate_process_modules](enumerate_process_modules.md).
+- The function does **not** close any handles - module enumeration uses a temporary handle opened and closed within [enumerate_process_modules](enumerate_process_modules.md).
 
 ### Timing
 
@@ -50,4 +50,4 @@ In the typical lifecycle, `drop_module_cache` is called once per tracked process
 | Module enumeration that fills cache entries | [enumerate_process_modules](enumerate_process_modules.md) |
 | Process cleanup that calls this function | [PrimeThreadScheduler::drop_process_by_pid](../scheduler.rs/PrimeThreadScheduler.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

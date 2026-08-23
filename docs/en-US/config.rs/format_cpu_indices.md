@@ -16,7 +16,7 @@ A slice of CPU indices to format. The slice does not need to be pre-sorted; the 
 
 ## Return value
 
-`String` — A compact representation of the CPU indices. Returns `"0"` if the input slice is empty. Otherwise, returns a comma-separated string where consecutive runs are collapsed into ranges.
+`String` - A compact representation of the CPU indices. Returns `"0"` if the input slice is empty. Otherwise, returns a comma-separated string where consecutive runs are collapsed into ranges.
 
 **Examples of output:**
 
@@ -76,4 +76,4 @@ This function is used throughout the codebase for:
 | Indices to bitmask | [cpu_indices_to_mask](cpu_indices_to_mask.md) |
 | Collection types | [List / CONSUMER_CPUS](../collections.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

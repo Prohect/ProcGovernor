@@ -17,7 +17,7 @@ pub fn get_process_handle(pid: u32, process_name: &str) -> Option<ProcessHandle>
 
 ## Return value
 
-`Option<ProcessHandle>` — Returns `Some(ProcessHandle)` if both required limited-access handles were successfully opened. Returns `None` if either `PROCESS_QUERY_LIMITED_INFORMATION` or `PROCESS_SET_LIMITED_INFORMATION` could not be obtained.
+`Option<ProcessHandle>` - Returns `Some(ProcessHandle)` if both required limited-access handles were successfully opened. Returns `None` if either `PROCESS_QUERY_LIMITED_INFORMATION` or `PROCESS_SET_LIMITED_INFORMATION` could not be obtained.
 
 When `Some`, the returned [ProcessHandle](ProcessHandle.md) has the following guarantees:
 
@@ -41,11 +41,11 @@ The function opens handles in the following order, stopping and returning `None`
 | 3 | `PROCESS_QUERY_INFORMATION` | No | `2` | Set `r_handle = None`, continue |
 | 4 | `PROCESS_SET_INFORMATION` | No | `3` | Set `w_handle = None`, continue |
 
-Steps 3 and 4 require higher privilege (typically SeDebugPrivilege for protected processes). Their failure is expected for system processes and is silently absorbed — the error logging for these steps is commented out in the source code.
+Steps 3 and 4 require higher privilege (typically SeDebugPrivilege for protected processes). Their failure is expected for system processes and is silently absorbed - the error logging for these steps is commented out in the source code.
 
 ### Error deduplication
 
-Failures for required handles (steps 1–2) are logged only the first time a unique `(pid, error_code)` combination is seen, via [is_new_error](../logging.rs/is_new_error.md). This prevents log flooding when a protected process is encountered repeatedly across polling iterations.
+Failures for required handles (steps 1-2) are logged only the first time a unique `(pid, error_code)` combination is seen, via [is_new_error](../logging.rs/is_new_error.md). This prevents log flooding when a protected process is encountered repeatedly across polling iterations.
 
 ### Invalid handle checks
 
@@ -79,4 +79,4 @@ Downstream functions (e.g., [get_handles](../apply.rs/get_handles.md)) prefer th
 | Debug privilege enablement | [enable_debug_privilege](enable_debug_privilege.md) |
 | Module overview | [winapi.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

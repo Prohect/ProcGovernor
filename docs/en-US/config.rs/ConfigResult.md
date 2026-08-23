@@ -51,7 +51,7 @@ Returns `true` if the `errors` vector is empty, indicating the configuration was
 
 **Return value**
 
-`bool` — `true` when no parsing errors were recorded; `false` otherwise.
+`bool` - `true` when no parsing errors were recorded; `false` otherwise.
 
 ### total_rules
 
@@ -63,7 +63,7 @@ Returns the total number of active rules across all grades, combining both proce
 
 **Return value**
 
-`usize` — Sum of all process-level config entries and all thread-level config entries across every grade.
+`usize` - Sum of all process-level config entries and all thread-level config entries across every grade.
 
 ### print_report
 
@@ -73,23 +73,23 @@ pub fn print_report(&self)
 
 Logs a human-readable summary of the parsing result. Behavior depends on validity:
 
-- **Valid configuration:** Logs group statistics (if any groups exist), total process rules count, and any warnings prefixed with `⚠`.
-- **Invalid configuration:** Logs all errors prefixed with `✗`, all warnings prefixed with `⚠`, and a final summary of the error count.
+- **Valid configuration:** Logs group statistics (if any groups exist), total process rules count, and any warnings prefixed with a warning glyph.
+- **Invalid configuration:** Logs all errors prefixed with an error glyph, all warnings prefixed with a warning glyph, and a final summary of the error count.
 - **Redundant rules present:** Also prints warnings even for valid configurations to alert the user about duplicate definitions.
 
 ## Remarks
 
 ### Two-tier HashMap structure
 
-The outer `HashMap<u32, ...>` key is the **grade**, an unsigned integer ≥ 1 that controls how often rules are applied. Grade 1 rules run every polling cycle; grade *N* rules run every *N*th cycle. This allows users to configure less frequent enforcement for processes that don't need constant monitoring. The inner `HashMap<String, ...>` maps lowercased process names to their respective configurations.
+The outer `HashMap<u32, ...>` key is the **grade**, an unsigned integer >= 1 that controls how often rules are applied. Grade 1 rules run every polling cycle; grade *N* rules run every *N*th cycle. This allows users to configure less frequent enforcement for processes that don't need constant monitoring. The inner `HashMap<String, ...>` maps lowercased process names to their respective configurations.
 
 ### Process-level vs. thread-level separation
 
-A single config line can produce both a [ProcessLevelConfig](ProcessLevelConfig.md) and a [ThreadLevelConfig](ThreadLevelConfig.md). The parser in [parse_and_insert_rules](parse_and_insert_rules.md) determines validity independently: a process-level entry is created only if at least one of priority, affinity, CPU set, IO priority, or memory priority is non-default; a thread-level entry is created only if prime CPUs, tracking, or ideal processor rules are specified. A warning is emitted if neither is valid.
+A single config line can produce both a [ProcessLevelConfig](ProcessLevelConfig.md) and a [ThreadLevelConfig](ThreadLevelConfig.md). The parser in [parse_and_insert_rules](parse_and_insert_rules.md) determines validity independently: a process-level entry is created only if at least one of priority, job-object affinity, CPU affinity, CPU set, IO priority, or memory priority is non-default; a thread-level entry is created only if prime CPUs, tracking, or ideal processor rules are specified. A warning is emitted if neither is valid.
 
 ### Redundancy detection
 
-When a rule is inserted for a process name that already exists in any grade, the old entry is overwritten and `redundant_rules_count` is incremented. This is a warning, not an error — the last definition wins.
+When a rule is inserted for a process name that already exists in any grade, the old entry is overwritten and `redundant_rules_count` is incremented. This is a warning, not an error - the last definition wins.
 
 ### Default derivation
 
@@ -117,4 +117,4 @@ The struct derives `Default`, which initializes all `HashMap`s and `Vec`s to emp
 | Hot-reload with validation | [hotreload_config](hotreload_config.md) |
 | Apply engine | [apply.rs](../apply.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

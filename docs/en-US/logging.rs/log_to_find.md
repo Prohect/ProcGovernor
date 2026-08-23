@@ -51,7 +51,7 @@ Write failures are silently ignored. The function uses `let _ = writeln!(...)` t
 | | |
 |---|---|
 | **Module** | `src/logging.rs` |
-| **Callers** | [log_process_find](log_process_find.md) |
+| **Callers** | [log_process_find](log_process_find.md), [JobObjectManager](../job_object.rs/JobObjectManager.md) |
 | **Callees** | `get_local_time!()`, `get_use_console!()`, `get_logger_find!()` |
 | **Statics accessed** | `LOCAL_TIME_BUFFER`, `USE_CONSOLE`, `FIND_LOG_FILE` |
 | **Privileges** | None (file must already be open) |
@@ -66,4 +66,4 @@ Write failures are silently ignored. The function uses `let _ = writeln!(...)` t
 | Log file path construction | [get_log_path](get_log_path.md) |
 | Raw logging without timestamp | [log_pure_message](log_pure_message.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

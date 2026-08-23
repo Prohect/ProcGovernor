@@ -29,8 +29,8 @@ pub struct EtwProcessEvent {
 
 | ETW Event ID | `is_start` value | Meaning |
 |--------------|-------------------|---------|
-| 1 | `true` | ProcessStart — a new process was created |
-| 2 | `false` | ProcessStop — an existing process terminated |
+| 1 | `true` | ProcessStart - a new process was created |
+| 2 | `false` | ProcessStop - an existing process terminated |
 
 All other event IDs from the Microsoft-Windows-Kernel-Process provider are filtered out by the callback and never produce an `EtwProcessEvent`.
 
@@ -52,4 +52,4 @@ All other event IDs from the Microsoft-Windows-Kernel-Process provider are filte
 | ETW session manager | [EtwProcessMonitor](EtwProcessMonitor.md) |
 | Error deduplication (consumer side) | [is_new_error](../logging.rs/is_new_error.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

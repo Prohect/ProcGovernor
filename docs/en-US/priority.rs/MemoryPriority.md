@@ -20,7 +20,7 @@ pub enum MemoryPriority {
 
 | Variant | String name | Win32 constant | Description |
 |---------|-------------|----------------|-------------|
-| `None` | `"none"` | *(none)* | No memory priority configured. Sentinel value — `as_win_const()` returns `None`. |
+| `None` | `"none"` | *(none)* | No memory priority configured. Sentinel value - `as_win_const()` returns `None`. |
 | `VeryLow` | `"very low"` | `MEMORY_PRIORITY_VERY_LOW` | Lowest memory priority. Pages are the first candidates for trimming. |
 | `Low` | `"low"` | `MEMORY_PRIORITY_LOW` | Low memory priority. |
 | `Medium` | `"medium"` | `MEMORY_PRIORITY_MEDIUM` | Medium memory priority. |
@@ -102,7 +102,7 @@ Converts a raw `u32` memory priority value (as returned by [`GetProcessInformati
 
 | | |
 |---|---|
-| **Module** | [`src/priority.rs`](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf/src/priority.rs) |
+| **Module** | [`src/priority.rs`](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0/src/priority.rs) |
 | **Callers** | [`apply_memory_priority`](../apply.rs/apply_memory_priority.md), configuration parsing in [`config.rs`](../config.rs/README.md) |
 | **Dependencies** | `windows::Win32::System::Threading::{MEMORY_PRIORITY, MEMORY_PRIORITY_VERY_LOW, MEMORY_PRIORITY_LOW, MEMORY_PRIORITY_MEDIUM, MEMORY_PRIORITY_BELOW_NORMAL, MEMORY_PRIORITY_NORMAL}` |
 | **Win32 API** | [`SetProcessInformation`](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation), [`GetProcessInformation`](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocessinformation) |
@@ -119,4 +119,4 @@ Converts a raw `u32` memory priority value (as returned by [`GetProcessInformati
 | Thread priority enum | [`ThreadPriority`](ThreadPriority.md) |
 | Module overview | [priority.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

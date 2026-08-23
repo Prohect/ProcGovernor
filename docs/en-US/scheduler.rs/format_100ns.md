@@ -5,7 +5,7 @@ Formats a time value expressed in 100-nanosecond units into a human-readable `"s
 ## Syntax
 
 ```rust
-fn format_100ns(time: i64) -> String
+pub(crate) fn format_100ns(time: i64) -> String
 ```
 
 ## Parameters
@@ -16,7 +16,7 @@ fn format_100ns(time: i64) -> String
 
 ## Return value
 
-`String` — A formatted string in the form `"{seconds}.{milliseconds:03} s"`, where milliseconds is zero-padded to three digits.
+`String` - A formatted string in the form `"{seconds}.{milliseconds:03} s"`, where milliseconds is zero-padded to three digits.
 
 ### Examples
 
@@ -30,11 +30,11 @@ fn format_100ns(time: i64) -> String
 
 ## Remarks
 
-- The conversion is performed with integer arithmetic only — no floating-point rounding:
+- The conversion is performed with integer arithmetic only - no floating-point rounding:
   - Seconds: `time / 10_000_000`
   - Milliseconds: `(time % 10_000_000) / 10_000`
 - Sub-millisecond precision (the remaining microsecond and 100ns components) is truncated, not rounded.
-- This function is module-private (`fn`, not `pub fn`) and is called exclusively from [PrimeThreadScheduler::drop_process_by_pid](PrimeThreadScheduler.md) when generating thread diagnostic reports on process exit.
+- The function is `pub(crate)` (crate-visible, not part of the public API). It is called from [PrimeThreadScheduler::drop_process_by_pid](PrimeThreadScheduler.md) when generating thread diagnostic reports on process exit, and is also reused by the v3 `engine3` module, which ports the v2 `track=N` report format verbatim. See [engine3 mod](../engine3/mod.rs/README.md).
 - The `" s"` suffix is always appended to distinguish the output from raw numeric values in log output.
 
 ### Unit reference
@@ -63,4 +63,4 @@ fn format_100ns(time: i64) -> String
 | Thread statistics container | [ThreadStats](ThreadStats.md) |
 | Module overview | [scheduler.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -8,7 +8,7 @@ The `config` module handles parsing, validation, and management of configuration
 |------|-------------|
 | [PrimePrefix](PrimePrefix.md) | Associates a module name prefix with a CPU set and optional thread priority boost for prime thread matching. |
 | [IdealProcessorRule](IdealProcessorRule.md) | Maps thread start module prefixes to ideal CPU assignments. |
-| [ProcessLevelConfig](ProcessLevelConfig.md) | Per-process rule applied once: priority, affinity, CPU set, IO priority, memory priority. |
+| [ProcessLevelConfig](ProcessLevelConfig.md) | Per-process rule applied once: priority, job-object affinity, CPU affinity, CPU set, IO priority, memory priority. |
 | [ThreadLevelConfig](ThreadLevelConfig.md) | Per-process thread-level rule applied every polling iteration: prime threads, ideal processors, tracking. |
 | [ConfigConstants](ConfigConstants.md) | Tuning constants for hysteresis in prime thread selection (streak, thresholds). |
 | [ConfigResult](ConfigResult.md) | Aggregate result of config parsing: rule maps by grade, counters, errors, and warnings. |
@@ -54,16 +54,16 @@ The configuration file uses a line-oriented format with several section types:
 *ecore = 8-19
 
 # Single-line rule
-process.exe:priority:affinity:cpuset:prime_cpus:io_priority:memory_priority:ideal_processor:grade
+process.exe:priority:job_affinity:affinity:cpuset:prime_cpus:io_priority:memory_priority:ideal_processor:grade
 
 # Named group rule
-group_name { proc1.exe: proc2.exe: proc3.exe }:normal:*ecore:0:0:low:none:0:1
+group_name { proc1.exe: proc2.exe: proc3.exe }:normal:0:*ecore:0:0:low:none:0:1
 
 # Multi-line group
 group_name {
     proc1.exe: proc2.exe
     proc3.exe
-}:normal:*ecore:0:0:low:none:0:1
+}:normal:0:*ecore:0:0:low:none:0:1
 ```
 
 ## See Also
@@ -77,4 +77,4 @@ group_name {
 | Collection types | [List / HashMap](../collections.rs/README.md) |
 | Main service loop | [main.rs](../main.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

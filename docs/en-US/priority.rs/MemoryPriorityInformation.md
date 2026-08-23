@@ -18,7 +18,7 @@ pub struct MemoryPriorityInformation(pub u32);
 
 ## Remarks
 
-This struct exists solely to provide a correctly-sized and correctly-aligned FFI type for the `NtSetInformationProcess` / `SetProcessInformation` calls that set memory priority. The `#[repr(C)]` attribute ensures the memory layout matches what the Win32 API expects — a single `ULONG` (4-byte, naturally aligned).
+This struct exists solely to provide a correctly-sized and correctly-aligned FFI type for the `NtSetInformationProcess` / `SetProcessInformation` calls that set memory priority. The `#[repr(C)]` attribute ensures the memory layout matches what the Win32 API expects - a single `ULONG` (4-byte, naturally aligned).
 
 The struct derives `PartialEq` and `Eq` for comparison (e.g., checking whether the current memory priority matches the desired value before making a change), and `Clone` / `Copy` for ergonomic pass-by-value semantics.
 
@@ -47,7 +47,7 @@ typedef struct _MEMORY_PRIORITY_INFORMATION {
 
 | | |
 |---|---|
-| **Module** | [`src/priority.rs`](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf/src/priority.rs) |
+| **Module** | [`src/priority.rs`](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0/src/priority.rs) |
 | **Callers** | [`apply_memory_priority`](../apply.rs/apply_memory_priority.md) |
 | **Dependencies** | None (plain newtype wrapper) |
 | **Win32 API** | [`SetProcessInformation`](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setprocessinformation) with `ProcessMemoryPriority` |
@@ -62,4 +62,4 @@ typedef struct _MEMORY_PRIORITY_INFORMATION {
 | Module overview | [priority.rs](README.md) |
 | Process priority enum | [`ProcessPriority`](ProcessPriority.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

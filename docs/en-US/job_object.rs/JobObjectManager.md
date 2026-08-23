@@ -1,10 +1,10 @@
 # JobObjectManager struct (job_object.rs)
 
-Manages Windows Job Objects for kernel-enforced CPU affinity limits. Jobs are created as named objects using the raw config spec string (e.g. `*ecore` → `_ecore`, `0-7` → `0-7`), making them human-readable in tools like Process Explorer.
+Manages Windows Job Objects for kernel-enforced CPU affinity limits. Jobs are created as named objects using the raw config spec string (e.g. `*ecore` -> `_ecore`, `0-7` -> `0-7`), making them human-readable in tools like Process Explorer.
 
 ## Syntax
 
-```ProcGovernor/src/job_object.rs#L20-39
+```rust
 pub struct JobObjectManager {
     jobs: HashMap<(String, usize), HANDLE>,
 }
@@ -45,12 +45,14 @@ Returns a cached or newly-created job handle for the given spec string + CPU mas
 
 **Behavior:**
 
-1. Converts `cpu_indices` to an affinity mask via [`cpu_indices_to_mask`](../config.rs/cpu_indices_to_mask.md). If the mask is 0 (all CPUs ≥64), a warning is logged and no job is created (the single-group Job Object API only supports ≤64 logical processors).
+1. Converts `cpu_indices` to an affinity mask via [`cpu_indices_to_mask`](../config.rs/cpu_indices_to_mask.md). If the mask is 0 (all CPUs >= 64), a warning is logged and no job is created (the single-group Job Object API only supports <= 64 logical processors).
 2. Checks the cache for an exact `(spec, mask)` hit. If found, returns the cached handle immediately.
 3. Creates or opens a named job object: `Local\ProcGovernor_Job_{sanitized_spec}`. The `*` character in specs is replaced with `_` since `*` is a wildcard in some Windows APIs.
 4. Sets `JOB_OBJECT_LIMIT_AFFINITY` on the job to enforce the CPU affinity mask.
 5. On success, replaces any stale cache entry for the same spec (with a different mask) and caches the new handle.
 6. On failure, logs the error once per unique `(pid, operation, error_code)` via [`is_new_error`](../logging.rs/is_new_error.md) and closes the handle.
+
+**Edge case:** The affinity-mask-0 warning (step 1) is NOT deduplicated. Unlike the `CreateJobObject`, `SetInformationJobObject`, and `OpenProcessForJobAssignment` paths, it always calls `log_to_find` and pushes to `errors` every time it is reached, so a config that resolves to all CPUs >= 64 will produce a warning line on every apply cycle rather than only the first.
 
 ---
 
@@ -80,15 +82,21 @@ Assigns a process to the job object identified by its config spec string.
 
 **Important:** Once a process is assigned to a job, it cannot be reassigned. Failure is expected if the process was already in another job (e.g. launched by a parent already under a job object).
 
+## Why kernel-enforced affinity prevents child-process inheritance bypass
+
+A soft per-process affinity (e.g. `SetProcessAffinityMask`) is applied point-in-time; when the process spawns a child, the child inherits the affinity mask of its parent at the moment the thread is created, but the process itself can later change its own mask or the child can call `SetProcessAffinityMask` to widen it. A Job Object with `JOB_OBJECT_LIMIT_AFFINITY` is different: the affinity constraint lives in the kernel object, and every process (and every child it later creates) is subject to the same job-wide limit. A child cannot widen the affinity because the scheduler simply will not run it outside the job's range, and the process cannot remove itself from the job. The result is a hard, inheritable boundary that survives process tree nesting.
+
 ## Drop Implementation
 
 ```rust
 impl Drop for JobObjectManager {
-    fn drop(&mut self) { ... }
+    fn drop(&mut self) {
+        ...
+    }
 }
 ```
 
-Closes all cached job object handles at shutdown. Since `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` is NOT used, closing handles does not terminate assigned processes — they keep running with their affinity limits intact (the named job object persists as long as processes are assigned to it).
+Closes all cached job object handles at shutdown. Since `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` is NOT used, closing handles does not terminate assigned processes - they keep running with their affinity limits intact (the named job object persists as long as processes are assigned to it).
 
 ## Requirements
 
@@ -107,5 +115,7 @@ Closes all cached job object handles at shutdown. Since `JOB_OBJECT_LIMIT_KILL_O
 | [apply_job_object_affinity](../apply.rs/apply_job_object_affinity.md) | The apply function that calls `assign_process` |
 | [apply_affinity](../apply.rs/apply_affinity.md) | Soft per-process CPU affinity (contrast) |
 | [ProcessLevelConfig](../config.rs/ProcessLevelConfig.md) | Config struct with `job_object_affinity_spec` and `job_object_affinity_cpus` |
-| [cpu_indices_to_mask](../config.rs/cpu_indices_to_mask.md) | CPU index list → affinity bitmask conversion |
+| [cpu_indices_to_mask](../config.rs/cpu_indices_to_mask.md) | CPU index list -> affinity bitmask conversion |
 | [Operation](../logging.rs/Operation.md) | Error operation codes: `CreateJobObject`, `SetInformationJobObject`, `AssignProcessToJobObject`, `OpenProcessForJobAssignment` |
+
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

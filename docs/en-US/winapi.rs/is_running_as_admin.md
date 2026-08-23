@@ -14,15 +14,15 @@ This function takes no parameters.
 
 ## Return value
 
-`bool` — `true` if the current process token indicates the process is elevated (running as administrator); `false` otherwise, including when any intermediate API call fails.
+`bool` - `true` if the current process token indicates the process is elevated (running as administrator); `false` otherwise, including when any intermediate API call fails.
 
 ## Remarks
 
 The function queries the current process token using the following sequence of Win32 API calls:
 
-1. **OpenProcessToken** — Opens the token of the current process (`GetCurrentProcess()`) with `TOKEN_QUERY` access.
-2. **GetTokenInformation** — Queries the `TokenElevation` information class, filling a `TOKEN_ELEVATION` structure.
-3. **CloseHandle** — Closes the token handle after the query.
+1. **OpenProcessToken** - Opens the token of the current process (`GetCurrentProcess()`) with `TOKEN_QUERY` access.
+2. **GetTokenInformation** - Queries the `TokenElevation` information class, filling a `TOKEN_ELEVATION` structure.
+3. **CloseHandle** - Closes the token handle after the query.
 
 The result is determined by the `TokenIsElevated` field of the `TOKEN_ELEVATION` structure. A non-zero value indicates the process is elevated.
 
@@ -36,7 +36,7 @@ This function is called early during service startup to determine whether UAC el
 
 ### Token elevation vs. privilege checks
 
-This function checks token *elevation status*, not whether specific privileges (such as `SeDebugPrivilege`) are enabled. Elevation indicates the process was launched via a UAC consent prompt or is running under a high-integrity token. Individual privileges must still be explicitly enabled after elevation — see [enable_debug_privilege](enable_debug_privilege.md) and [enable_inc_base_priority_privilege](enable_inc_base_priority_privilege.md).
+This function checks token *elevation status*, not whether specific privileges (such as `SeDebugPrivilege`) are enabled. Elevation indicates the process was launched via a UAC consent prompt or is running under a high-integrity token. Individual privileges must still be explicitly enabled after elevation - see [enable_debug_privilege](enable_debug_privilege.md) and [enable_inc_base_priority_privilege](enable_inc_base_priority_privilege.md).
 
 ## Requirements
 
@@ -46,7 +46,7 @@ This function checks token *elevation status*, not whether specific privileges (
 | **Callers** | Main startup logic in `src/main.rs` |
 | **Callees** | None (leaf function) |
 | **Win32 API** | [OpenProcessToken](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-openprocesstoken), [GetTokenInformation](https://learn.microsoft.com/en-us/windows/win32/api/securitybaseapi/nf-securitybaseapi-gettokeninformation) (`TokenElevation`), [GetCurrentProcess](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getcurrentprocess), [CloseHandle](https://learn.microsoft.com/en-us/windows/win32/api/handleapi/nf-handleapi-closehandle) |
-| **Privileges** | None required — `TOKEN_QUERY` access to the process's own token is always available |
+| **Privileges** | None required - `TOKEN_QUERY` access to the process's own token is always available |
 
 ## See Also
 
@@ -57,4 +57,4 @@ This function checks token *elevation status*, not whether specific privileges (
 | Debug privilege enablement | [enable_debug_privilege](enable_debug_privilege.md) |
 | Base priority privilege enablement | [enable_inc_base_priority_privilege](enable_inc_base_priority_privilege.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

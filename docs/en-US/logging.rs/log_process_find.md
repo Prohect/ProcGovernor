@@ -13,7 +13,7 @@ pub fn log_process_find(process_name: &str)
 
 `process_name: &str`
 
-The executable name of the discovered process (e.g., `"notepad.exe"`).
+The executable name of the discovered process (e.g. `"notepad.exe"`).
 
 ## Return value
 
@@ -25,7 +25,7 @@ This function is the public entry point for find-mode process logging. It acquir
 
 ### Deduplication scope
 
-The `FINDS_SET` static is initialized once at program start and is never cleared during the lifetime of the process. This means deduplication spans the entire service session — a process name discovered at minute 1 will not be logged again at minute 60, even if the process was restarted in between. The set resets only when the service itself restarts, which also rotates the log file by date.
+The `FINDS_SET` static is initialized once at program start and is never cleared during the lifetime of the process. This means deduplication spans the entire service session - a process name discovered at minute 1 will not be logged again at minute 60, even if the process was restarted in between. The set resets only when the service itself restarts, which also rotates the log file by date.
 
 ### Output format
 
@@ -63,4 +63,4 @@ When `USE_CONSOLE` is `true`, find log output is redirected to stdout via [log_t
 | Find log writer | [log_to_find](log_to_find.md) |
 | General log function | [log_message](log_message.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -17,7 +17,7 @@ pub fn is_affinity_unset(pid: u32, process_name: &str) -> bool
 
 ## Return value
 
-`bool` — `true` if the process's current affinity mask equals the system-wide affinity mask (meaning no affinity restriction is in effect). `false` if the process has a custom affinity mask, or if any API call fails during the check.
+`bool` - `true` if the process's current affinity mask equals the system-wide affinity mask (meaning no affinity restriction is in effect). `false` if the process has a custom affinity mask, or if any API call fails during the check.
 
 ## Remarks
 
@@ -25,10 +25,10 @@ pub fn is_affinity_unset(pid: u32, process_name: &str) -> bool
 
 The function performs the following steps:
 
-1. **Open process** — Calls `OpenProcess` with `PROCESS_SET_INFORMATION | PROCESS_QUERY_INFORMATION` access rights.
-2. **Query affinity** — Calls `GetProcessAffinityMask` to obtain both the process's `current_mask` and the system-wide `system_mask`.
-3. **Compare** — Returns `true` if `current_mask == system_mask`.
-4. **Close handle** — The process handle is closed via `CloseHandle` before returning.
+1. **Open process** - Calls `OpenProcess` with `PROCESS_SET_INFORMATION | PROCESS_QUERY_INFORMATION` access rights.
+2. **Query affinity** - Calls `GetProcessAffinityMask` to obtain both the process's `current_mask` and the system-wide `system_mask`.
+3. **Compare** - Returns `true` if `current_mask == system_mask`.
+4. **Close handle** - The process handle is closed via `CloseHandle` before returning.
 
 ### Error handling
 
@@ -69,7 +69,7 @@ The `system_mask` output of `GetProcessAffinityMask` represents all logical proc
 | Module overview | [winapi.rs](README.md) |
 | Affinity application function | [apply_affinity](../apply.rs/apply_affinity.md) |
 | CPU set alternative to affinity | [apply_process_default_cpuset](../apply.rs/apply_process_default_cpuset.md) |
-| CPU Set ID ↔ mask conversions | [cpusetids_from_mask](cpusetids_from_mask.md), [mask_from_cpusetids](mask_from_cpusetids.md) |
+| CPU Set ID <-> mask conversions | [cpusetids_from_mask](cpusetids_from_mask.md), [mask_from_cpusetids](mask_from_cpusetids.md) |
 | Debug privilege enablement | [enable_debug_privilege](enable_debug_privilege.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

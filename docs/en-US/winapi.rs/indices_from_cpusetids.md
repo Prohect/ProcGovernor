@@ -16,7 +16,7 @@ pub fn indices_from_cpusetids(cpuids: &[u32]) -> List<[u32; CONSUMER_CPUS]>
 
 ## Return value
 
-`List<[u32; CONSUMER_CPUS]>` — A stack-allocated list of logical processor indices corresponding to the input CPU Set IDs, sorted in ascending order. Returns an empty list if `cpuids` is empty.
+`List<[u32; CONSUMER_CPUS]>` - A stack-allocated list of logical processor indices corresponding to the input CPU Set IDs, sorted in ascending order. Returns an empty list if `cpuids` is empty.
 
 ## Remarks
 
@@ -30,14 +30,14 @@ The returned list is explicitly sorted in ascending order via `indices.sort()` b
 
 | Function | Direction |
 |----------|-----------|
-| [cpusetids_from_indices](cpusetids_from_indices.md) | Indices → CPU Set IDs |
-| **indices_from_cpusetids** | CPU Set IDs → Indices |
-| [cpusetids_from_mask](cpusetids_from_mask.md) | Affinity mask → CPU Set IDs |
-| [mask_from_cpusetids](mask_from_cpusetids.md) | CPU Set IDs → Affinity mask |
+| [cpusetids_from_indices](cpusetids_from_indices.md) | Indices -> CPU Set IDs |
+| **indices_from_cpusetids** | CPU Set IDs -> Indices |
+| [cpusetids_from_mask](cpusetids_from_mask.md) | Affinity mask -> CPU Set IDs |
+| [mask_from_cpusetids](mask_from_cpusetids.md) | CPU Set IDs -> Affinity mask |
 
 ### Lock acquisition
 
-This function acquires the `Mutex` lock on the `CPU_SET_INFORMATION` static for the duration of the iteration. The lock is held for O(N × M) time where N is the number of cached CPU set entries and M is the length of `cpuids`. On consumer systems (≤64 CPUs), this is negligible.
+This function acquires the `Mutex` lock on the `CPU_SET_INFORMATION` static for the duration of the iteration. The lock is held for O(N x M) time where N is the number of cached CPU set entries and M is the length of `cpuids`. On consumer systems (<=64 CPUs), this is negligible.
 
 ### Unmatched IDs
 
@@ -57,10 +57,10 @@ CPU Set IDs in `cpuids` that do not match any entry in the cached topology data 
 
 | Topic | Link |
 |-------|------|
-| Forward conversion (indices → IDs) | [cpusetids_from_indices](cpusetids_from_indices.md) |
+| Forward conversion (indices -> IDs) | [cpusetids_from_indices](cpusetids_from_indices.md) |
 | Mask-based conversion | [cpusetids_from_mask](cpusetids_from_mask.md), [mask_from_cpusetids](mask_from_cpusetids.md) |
 | Index filtering by mask | [filter_indices_by_mask](filter_indices_by_mask.md) |
 | CPU set topology cache | [CpuSetData](CpuSetData.md) |
 | Module overview | [winapi.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

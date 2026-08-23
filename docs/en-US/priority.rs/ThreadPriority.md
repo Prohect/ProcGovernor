@@ -29,13 +29,13 @@ pub enum ThreadPriority {
 | `ErrorReturn` | `"error"` | `0x7FFFFFFF` | The value returned by `GetThreadPriority` on failure (`THREAD_PRIORITY_ERROR_RETURN`). |
 | `ModeBackgroundBegin` | `"background begin"` | `0x00010000` | Enters background processing mode. Only valid for the calling thread. |
 | `ModeBackgroundEnd` | `"background end"` | `0x00020000` | Exits background processing mode. Only valid for the calling thread. |
-| `Idle` | `"idle"` | `-15` | `THREAD_PRIORITY_IDLE` — base priority 1 for `IDLE_PRIORITY_CLASS`, 16 for `REALTIME_PRIORITY_CLASS`. |
-| `Lowest` | `"lowest"` | `-2` | `THREAD_PRIORITY_LOWEST` — 2 levels below normal. |
-| `BelowNormal` | `"below normal"` | `-1` | `THREAD_PRIORITY_BELOW_NORMAL` — 1 level below normal. |
-| `Normal` | `"normal"` | `0` | `THREAD_PRIORITY_NORMAL` — default thread priority. |
-| `AboveNormal` | `"above normal"` | `1` | `THREAD_PRIORITY_ABOVE_NORMAL` — 1 level above normal. |
-| `Highest` | `"highest"` | `2` | `THREAD_PRIORITY_HIGHEST` — 2 levels above normal. |
-| `TimeCritical` | `"time critical"` | `15` | `THREAD_PRIORITY_TIME_CRITICAL` — base priority 15 for `IDLE_PRIORITY_CLASS`, 31 for `REALTIME_PRIORITY_CLASS`. |
+| `Idle` | `"idle"` | `-15` | `THREAD_PRIORITY_IDLE` - base priority 1 for `IDLE_PRIORITY_CLASS`, 16 for `REALTIME_PRIORITY_CLASS`. |
+| `Lowest` | `"lowest"` | `-2` | `THREAD_PRIORITY_LOWEST` - 2 levels below normal. |
+| `BelowNormal` | `"below normal"` | `-1` | `THREAD_PRIORITY_BELOW_NORMAL` - 1 level below normal. |
+| `Normal` | `"normal"` | `0` | `THREAD_PRIORITY_NORMAL` - default thread priority. |
+| `AboveNormal` | `"above normal"` | `1` | `THREAD_PRIORITY_ABOVE_NORMAL` - 1 level above normal. |
+| `Highest` | `"highest"` | `2` | `THREAD_PRIORITY_HIGHEST` - 2 levels above normal. |
+| `TimeCritical` | `"time critical"` | `15` | `THREAD_PRIORITY_TIME_CRITICAL` - base priority 15 for `IDLE_PRIORITY_CLASS`, 31 for `REALTIME_PRIORITY_CLASS`. |
 
 ## Methods
 
@@ -97,7 +97,7 @@ Returns the next higher priority level in the standard priority ladder. Used by 
 | `ModeBackgroundBegin` | `ModeBackgroundBegin` *(unchanged)* |
 | `ModeBackgroundEnd` | `ModeBackgroundEnd` *(unchanged)* |
 
-The boost is capped at `Highest` — it never promotes to `TimeCritical`, which could cause system instability. Special variants (`None`, `ErrorReturn`, `ModeBackgroundBegin`, `ModeBackgroundEnd`) are returned unchanged.
+The boost is capped at `Highest` - it never promotes to `TimeCritical`, which could cause system instability. Special variants (`None`, `ErrorReturn`, `ModeBackgroundBegin`, `ModeBackgroundEnd`) are returned unchanged.
 
 ### to_thread_priority_struct
 
@@ -121,7 +121,7 @@ This array of `(variant, name, win32_value)` tuples is the single source of trut
 
 ### Background mode variants
 
-`ModeBackgroundBegin` and `ModeBackgroundEnd` are special thread priority values that switch the calling thread into or out of background processing mode. In background mode, the system reduces the thread's scheduling priority, IO priority, and memory priority simultaneously. These values are only valid when applied to the **current** thread — using them with `SetThreadPriority` on a remote thread will fail. ProcGovernor does not typically set these values on remote threads; they are included for completeness and for `from_win_const` round-tripping.
+`ModeBackgroundBegin` and `ModeBackgroundEnd` are special thread priority values that switch the calling thread into or out of background processing mode. In background mode, the system reduces the thread's scheduling priority, IO priority, and memory priority simultaneously. These values are only valid when applied to the **current** thread - using them with `SetThreadPriority` on a remote thread will fail. ProcGovernor does not typically set these values on remote threads; they are included for completeness and for `from_win_const` round-tripping.
 
 ### Platform notes
 
@@ -133,7 +133,7 @@ This array of `(variant, name, win32_value)` tuples is the single source of trut
 
 | | |
 |---|---|
-| **Module** | [`src/priority.rs`](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf/src/priority.rs) |
+| **Module** | [`src/priority.rs`](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0/src/priority.rs) |
 | **Used by** | [`apply_prime_threads_promote`](../apply.rs/apply_prime_threads_promote.md), [`apply_prime_threads_demote`](../apply.rs/apply_prime_threads_demote.md), [config parsing](../config.rs/README.md) |
 | **Win32 type** | [`THREAD_PRIORITY`](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setthreadpriority) |
 | **Privileges** | `THREAD_SET_INFORMATION` (when setting via `SetThreadPriority`) |
@@ -149,4 +149,4 @@ This array of `(variant, name, win32_value)` tuples is the single source of trut
 | Prime thread demotion | [apply_prime_threads_demote](../apply.rs/apply_prime_threads_demote.md) |
 | Module overview | [priority.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

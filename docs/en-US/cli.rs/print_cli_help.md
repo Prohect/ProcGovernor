@@ -20,11 +20,11 @@ This function does not return a value.
 
 Unlike [print_help](print_help.md), which displays only the most common options, `print_cli_help` outputs the complete reference for every supported command-line flag and argument. The output is organized into three sections:
 
-1. **Basic Arguments** — General-purpose flags such as `-help`, `-console`, `-noUAC`, `-config`, `-find`, `-blacklist`, `-interval`, and `-resolution`.
-2. **Operating Modes** — Task-specific modes including `-validate`, `-processlogs`, `-dryrun`, `-convert`, `-autogroup`, and the `-in` / `-out` file arguments they consume.
-3. **Debug & Testing Options** — Flags intended for development and troubleshooting: `-loop`, `-logloop`, `-noDebugPriv`, `-noIncBasePriority`, `-no_etw`, and `-continuous_process_level_apply`.
+1. **Basic Arguments** - General-purpose flags such as `-help`, `-console`, `-noUAC`, `-config`, `-find`, `-blacklist`, `-interval`, and `-resolution`.
+2. **Operating Modes** - Task-specific modes including `-validate`, `-topology`, `-processlogs`, `-dryrun`, `-convert`, `-migrate`, `-autogroup`, and the `-in` / `-out` file arguments they consume. The `-topology` and `-migrate` entries were added with the v3 engine integration: `-topology` is the pure info tool that prints the detected CPU topology and evaluated v3 built-ins (`pcores`/`ecores`/`all`), and `-migrate` translates a v2 config into the v3 syntax.
+3. **Debug & Testing Options** - Flags intended for development and troubleshooting: `-loop`, `-logloop`, `-noDebugPriv`, `-noIncBasePriority`, `-no_etw`, and `-continuous_process_level_apply`.
 
-The output also includes a **Debugging** section with ready-to-paste example command lines for both non-admin (console) and admin (log-file) testing scenarios, along with a note explaining that `-console` output is lost when UAC elevation spawns a new session.
+The output also includes a **Debugging** section with ready-to-paste example command lines (using `ProcGovernor.exe` as the executable name) for both non-admin (console) and admin (log-file) testing scenarios, along with a note explaining that `-console` output is lost when UAC elevation spawns a new session.
 
 ### Console side effect
 
@@ -54,4 +54,4 @@ All output is written through the project's `log!` macro, which routes to either
 | Argument parser | [parse_args](parse_args.md) |
 | CLI state struct | [CliArgs](CliArgs.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

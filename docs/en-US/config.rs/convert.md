@@ -39,7 +39,7 @@ The converter recognizes three INI-style key-value pairs from the Process Lasso 
 1. **Read input:** The file is read as UTF-16LE via [read_utf16le_file](read_utf16le_file.md).
 2. **Parse sections:** Each recognized key is parsed into intermediate hash maps (`priorities`, `affinities`) and a named affinities list.
 3. **Build alias reverse map:** A `spec_to_alias` map is constructed so that when a process's CPU spec matches a known named affinity, the output uses the `*alias` reference instead of the raw spec.
-4. **Generate header:** The output begins with config help lines from `get_config_help_lines()` (the CLI module) followed by a conversion comment.
+4. **Generate header:** The output begins with config help lines from `get_v2_config_help_lines()` (the CLI module) followed by a conversion comment.
 5. **Emit CPU aliases:** Each `NamedAffinities` entry is emitted as a `*name = cpu_spec` alias line.
 All unique process names (from both priorities and affinities maps) are sorted alphabetically and emitted as single-line rules in the format `name:priority:0:affinity:0:0:none:none` (the 3rd field `0` is the `job_affinity` default; `ideal_processor` and `grade` are omitted and default to `0` and `1` respectively).
 7. **Write output:** The generated lines are written to the output file.
@@ -76,9 +76,9 @@ CPU set information from `DefaultAffinitiesEx` is placed in the affinity field, 
 
 | | |
 |---|---|
-| **Module** | [`src/config.rs`](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf/src/config.rs) |
+| **Module** | [`src/config.rs`](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0/src/config.rs) |
 | **Callers** | CLI dispatch (when `-convert` flag is used) |
-| **Callees** | [read_utf16le_file](read_utf16le_file.md), `get_config_help_lines` from [cli.rs](../cli.rs/README.md) |
+| **Callees** | [read_utf16le_file](read_utf16le_file.md), `get_v2_config_help_lines` from [cli.rs](../cli.rs/README.md) |
 | **Dependencies** | [HashMap](../collections.rs/README.md), [HashSet](../collections.rs/README.md) |
 | **Privileges** | File system read/write access |
 
@@ -93,4 +93,4 @@ CPU set information from `DefaultAffinitiesEx` is placed in the affinity field, 
 | Config file reader | [read_config](read_config.md) |
 | CLI arguments | [CliArgs](../cli.rs/CliArgs.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

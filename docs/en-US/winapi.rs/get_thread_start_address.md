@@ -12,11 +12,11 @@ pub fn get_thread_start_address(thread_handle: HANDLE) -> usize
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `thread_handle` | `HANDLE` | A valid thread handle with at least `THREAD_QUERY_INFORMATION` access. Typically the `r_handle` field from a [ThreadHandle](ThreadHandle.md). Using `r_limited_handle` (`THREAD_QUERY_LIMITED_INFORMATION`) is **not** sufficient for this query — `NtQueryInformationThread` with class 9 requires full query rights. |
+| `thread_handle` | `HANDLE` | A valid thread handle with at least `THREAD_QUERY_INFORMATION` access. Typically the `r_handle` field from a [ThreadHandle](ThreadHandle.md). Using `r_limited_handle` (`THREAD_QUERY_LIMITED_INFORMATION`) is **not** sufficient for this query - `NtQueryInformationThread` with class 9 requires full query rights. |
 
 ## Return value
 
-`usize` — The virtual address at which the thread's entry point resides in the process's address space. Returns `0` if the query fails (e.g., the handle lacks sufficient access or the thread has exited).
+`usize` - The virtual address at which the thread's entry point resides in the process's address space. Returns `0` if the query fails (e.g., the handle lacks sufficient access or the thread has exited).
 
 ## Remarks
 
@@ -42,9 +42,9 @@ The Win32 start address returned by this information class is the address of the
 
 The start address is used in two key scenarios:
 
-1. **Module-based ideal processor assignment** — The address is passed to [resolve_address_to_module](resolve_address_to_module.md) to determine which module (DLL/EXE) the thread belongs to. Module-prefix matching rules in the configuration then assign specific ideal processors to threads within matching modules.
+1. **Module-based ideal processor assignment** - The address is passed to [resolve_address_to_module](resolve_address_to_module.md) to determine which module (DLL/EXE) the thread belongs to. Module-prefix matching rules in the configuration then assign specific ideal processors to threads within matching modules.
 
-2. **Diagnostic reporting** — The [ThreadStats](../scheduler.rs/ThreadStats.md) `Debug` implementation and the process exit report in [PrimeThreadScheduler::drop_process_by_pid](../scheduler.rs/PrimeThreadScheduler.md) both resolve the start address to a `"module.dll+0xOffset"` string for human-readable thread identification.
+2. **Diagnostic reporting** - The [ThreadStats](../scheduler.rs/ThreadStats.md) `Debug` implementation and the process exit report in [PrimeThreadScheduler::drop_process_by_pid](../scheduler.rs/PrimeThreadScheduler.md) both resolve the start address to a `"module.dll+0xOffset"` string for human-readable thread identification.
 
 ### Failure cases
 
@@ -80,4 +80,4 @@ The `r_handle` field of [ThreadHandle](ThreadHandle.md) (opened with `THREAD_QUE
 | Thread stats that store the start address | [ThreadStats](../scheduler.rs/ThreadStats.md) |
 | Ideal processor assignment | [apply_ideal_processors](../apply.rs/apply_ideal_processors.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

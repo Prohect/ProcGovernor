@@ -16,7 +16,7 @@ The NTSTATUS code returned by a native Windows API function. NTSTATUS values are
 
 ## Return value
 
-`String` — The symbolic name of the status code (e.g., `"STATUS_ACCESS_DENIED"`). If the code is not in the lookup table, returns a formatted fallback string in the form `"NTSTATUS_0x{code:08X}"` using the unsigned representation.
+`String` - The symbolic name of the status code (e.g., `"STATUS_ACCESS_DENIED"`). If the code is not in the lookup table, returns a formatted fallback string in the form `"NTSTATUS_0x{code:08X}"` using the unsigned representation.
 
 ## Remarks
 
@@ -52,8 +52,8 @@ The function uses `i32::cast_unsigned(status)` to convert the signed `i32` to it
 
 This function is the NTSTATUS counterpart to [error_from_code_win32](error_from_code_win32.md), which handles Win32 error codes. The two functions cover different error code spaces:
 
-- **Win32 errors** — returned by functions like `GetLastError()`, typically small positive integers.
-- **NTSTATUS codes** — returned by `Nt*`/`Zw*` native API functions, typically `0xC*` values for errors.
+- **Win32 errors** - returned by functions like `GetLastError()`, typically small positive integers.
+- **NTSTATUS codes** - returned by `Nt*`/`Zw*` native API functions, typically `0xC*` values for errors.
 
 Callers choose the appropriate function based on which API produced the error code.
 
@@ -80,4 +80,4 @@ Unknown codes are formatted as `"NTSTATUS_0x{code:08X}"` where `code` is cast to
 | IO priority application | [apply_io_priority](../apply.rs/apply_io_priority.md) |
 | Memory priority application | [apply_memory_priority](../apply.rs/apply_memory_priority.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

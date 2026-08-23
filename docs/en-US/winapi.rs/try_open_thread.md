@@ -23,15 +23,15 @@ fn try_open_thread(
 | `tid` | `u32` | Thread identifier to open. Passed to `OpenThread`. |
 | `process_name` | `&str` | Display name of the owning process. Used for error context in diagnostic messages (currently commented out). |
 | `access` | `THREAD_ACCESS_RIGHTS` | The desired access rights for the handle. Typically one of `THREAD_QUERY_INFORMATION`, `THREAD_SET_LIMITED_INFORMATION`, or `THREAD_SET_INFORMATION`. |
-| `internal_op_code` | `u32` | Numeric identifier for the access level being attempted, used to map errors to a human-readable handle name in `error_detail`. Values: `1` → `"r_handle"`, `2` → `"w_limited_handle"`, `3` → `"w_handle"`. |
+| `internal_op_code` | `u32` | Numeric identifier for the access level being attempted, used to map errors to a human-readable handle name in `error_detail`. Values: `1` -> `"r_handle"`, `2` -> `"w_limited_handle"`, `3` -> `"w_handle"`. |
 
 ## Return value
 
-`HANDLE` — A valid thread handle on success, or `HANDLE::default()` (an invalid handle) on failure. The caller must check `is_invalid()` before using the returned handle.
+`HANDLE` - A valid thread handle on success, or `HANDLE::default()` (an invalid handle) on failure. The caller must check `is_invalid()` before using the returned handle.
 
 ## Remarks
 
-This function is the building block used by [get_thread_handle](get_thread_handle.md) to open the non-required handle levels (`r_handle`, `w_limited_handle`, `w_handle`). Unlike the required `r_limited_handle` (whose failure causes `get_thread_handle` to return `None`), failure in `try_open_thread` is non-fatal — the returned invalid handle is stored in [ThreadHandle](ThreadHandle.md) and the caller simply avoids using that access level.
+This function is the building block used by [get_thread_handle](get_thread_handle.md) to open the non-required handle levels (`r_handle`, `w_limited_handle`, `w_handle`). Unlike the required `r_limited_handle` (whose failure causes `get_thread_handle` to return `None`), failure in `try_open_thread` is non-fatal - the returned invalid handle is stored in [ThreadHandle](ThreadHandle.md) and the caller simply avoids using that access level.
 
 ### Error handling
 
@@ -68,7 +68,7 @@ On failure, the function returns `HANDLE::default()`, which is a zeroed/invalid 
 | **Callers** | [get_thread_handle](get_thread_handle.md) |
 | **Callees** | `OpenThread` (Win32) |
 | **Win32 API** | [OpenThread](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-openthread) |
-| **Privileges** | Depends on `access` — `THREAD_QUERY_INFORMATION` requires process query rights; `THREAD_SET_INFORMATION` requires [SeDebugPrivilege](enable_debug_privilege.md) for protected processes |
+| **Privileges** | Depends on `access` - `THREAD_QUERY_INFORMATION` requires process query rights; `THREAD_SET_INFORMATION` requires [SeDebugPrivilege](enable_debug_privilege.md) for protected processes |
 
 ## See Also
 
@@ -79,4 +79,4 @@ On failure, the function returns `HANDLE::default()`, which is a zeroed/invalid 
 | Thread handle RAII wrapper | [ThreadHandle](ThreadHandle.md) |
 | Process handle equivalent | [get_process_handle](get_process_handle.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

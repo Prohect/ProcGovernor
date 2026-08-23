@@ -21,7 +21,7 @@ pub enum ProcessPriority {
 
 | Variant | String name | Win32 constant | Value |
 |---------|-------------|----------------|-------|
-| `None` | `"none"` | *(None)* | N/A — sentinel meaning "do not change" |
+| `None` | `"none"` | *(None)* | N/A - sentinel meaning "do not change" |
 | `Idle` | `"idle"` | `IDLE_PRIORITY_CLASS` | `0x00000040` |
 | `BelowNormal` | `"below normal"` | `BELOW_NORMAL_PRIORITY_CLASS` | `0x00004000` |
 | `Normal` | `"normal"` | `NORMAL_PRIORITY_CLASS` | `0x00000020` |
@@ -89,7 +89,7 @@ Each entry is a `(variant, string_name, optional_win32_constant)` tuple. This en
 
 ### None sentinel
 
-The `None` variant is not a Windows priority class — it represents the absence of a configured priority. When `as_win_const()` returns `None`, apply functions skip the priority-setting step entirely. This is distinct from `Normal`, which actively sets the priority to `NORMAL_PRIORITY_CLASS`.
+The `None` variant is not a Windows priority class - it represents the absence of a configured priority. When `as_win_const()` returns `None`, apply functions skip the priority-setting step entirely. This is distinct from `Normal`, which actively sets the priority to `NORMAL_PRIORITY_CLASS`.
 
 ### Realtime priority
 
@@ -99,7 +99,7 @@ The `Realtime` variant maps to `REALTIME_PRIORITY_CLASS`, which requires `SeIncr
 
 | | |
 |---|---|
-| **Module** | [`src/priority.rs`](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf/src/priority.rs) |
+| **Module** | [`src/priority.rs`](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0/src/priority.rs) |
 | **Callers** | [`apply_priority`](../apply.rs/apply_priority.md), config parsing ([`read_config`](../config.rs/read_config.md)) |
 | **Dependencies** | `windows::Win32::System::Threading::PROCESS_CREATION_FLAGS` and related constants |
 | **Privileges** | `SeIncreaseBasePriorityPrivilege` for `Realtime` |
@@ -115,4 +115,4 @@ The `Realtime` variant maps to `REALTIME_PRIORITY_CLASS`, which requires `SeIncr
 | Module overview | [priority.rs](README.md) |
 | Win32 reference | [`SetPriorityClass`](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setpriorityclass) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -22,9 +22,9 @@ This function does not return a value. Success or failure is communicated via lo
 
 The function follows the same three-step privilege enablement pattern as [enable_debug_privilege](enable_debug_privilege.md):
 
-1. **OpenProcessToken** — Opens the current process token with `TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY` access.
-2. **LookupPrivilegeValueW** — Resolves the `SE_INC_BASE_PRIORITY_NAME` privilege name to a `LUID`.
-3. **AdjustTokenPrivileges** — Enables the privilege by constructing a `TOKEN_PRIVILEGES` structure with `SE_PRIVILEGE_ENABLED` and passing it to the API.
+1. **OpenProcessToken** - Opens the current process token with `TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY` access.
+2. **LookupPrivilegeValueW** - Resolves the `SE_INC_BASE_PRIORITY_NAME` privilege name to a `LUID`.
+3. **AdjustTokenPrivileges** - Enables the privilege by constructing a `TOKEN_PRIVILEGES` structure with `SE_PRIVILEGE_ENABLED` and passing it to the API.
 
 The token handle is closed via `CloseHandle` after each operation, including on error paths.
 
@@ -73,4 +73,4 @@ This privilege is independent of [SeDebugPrivilege](enable_debug_privilege.md). 
 | UAC elevation request | [request_uac_elevation](request_uac_elevation.md) |
 | Priority application | [apply_priority](../apply.rs/apply_priority.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

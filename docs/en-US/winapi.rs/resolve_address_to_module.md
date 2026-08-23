@@ -17,7 +17,7 @@ pub fn resolve_address_to_module(pid: u32, address: usize) -> String
 
 ## Return value
 
-`String` — One of three formats depending on the resolution result:
+`String` - One of three formats depending on the resolution result:
 
 | Condition | Format | Example |
 |-----------|--------|---------|
@@ -51,8 +51,8 @@ An address of `0` is returned immediately as the string `"0x0"` without acquirin
 
 This function is called from two primary locations:
 
-1. **ThreadStats custom `Debug` implementation** — resolves `start_address` for human-readable debug output.
-2. **PrimeThreadScheduler::drop_process_by_pid** — resolves thread start addresses in the exit report when `track_top_x_threads` is configured.
+1. **ThreadStats custom `Debug` implementation** - resolves `start_address` for human-readable debug output.
+2. **PrimeThreadScheduler::drop_process_by_pid** - resolves thread start addresses in the exit report when `track_top_x_threads` is configured.
 
 ## Requirements
 
@@ -75,4 +75,4 @@ This function is called from two primary locations:
 | Thread stats that use this for Debug output | [ThreadStats](../scheduler.rs/ThreadStats.md) |
 | Process exit reporting | [PrimeThreadScheduler](../scheduler.rs/PrimeThreadScheduler.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -17,7 +17,7 @@ pub struct ProcessHandle {
 
 | Member | Type | Description |
 |--------|------|-------------|
-| `r_limited_handle` | `HANDLE` | Process handle opened with `PROCESS_QUERY_LIMITED_INFORMATION` access. Always valid when the struct exists — construction fails if this handle cannot be obtained. Used for lightweight queries such as `QueryFullProcessImageNameW` and cycle time queries that do not require full query rights. |
+| `r_limited_handle` | `HANDLE` | Process handle opened with `PROCESS_QUERY_LIMITED_INFORMATION` access. Always valid when the struct exists - construction fails if this handle cannot be obtained. Used for lightweight queries such as `QueryFullProcessImageNameW` and cycle time queries that do not require full query rights. |
 | `r_handle` | `Option<HANDLE>` | Process handle opened with `PROCESS_QUERY_INFORMATION` access. `None` if the access right was denied (common for protected/system processes). Required for operations like `GetProcessAffinityMask` and `NtQueryInformationProcess`. |
 | `w_limited_handle` | `HANDLE` | Process handle opened with `PROCESS_SET_LIMITED_INFORMATION` access. Always valid when the struct exists. Used for CPU set assignment via `SetProcessDefaultCpuSets`. |
 | `w_handle` | `Option<HANDLE>` | Process handle opened with `PROCESS_SET_INFORMATION` access. `None` if the access right was denied. Required for operations like `SetProcessAffinityMask`, `SetPriorityClass`, and `NtSetInformationProcess`. |
@@ -49,6 +49,10 @@ The `ProcessHandle` struct captures four handles at two access tiers:
 | **Full** | `PROCESS_QUERY_INFORMATION` | `PROCESS_SET_INFORMATION` |
 
 Limited-access handles succeed for most processes, including those in other sessions. Full-access handles may fail for protected processes, system processes, or processes with security descriptors that deny the requesting account. The [get_process_handle](get_process_handle.md) factory function handles this gracefully by wrapping full-access handles in `Option`.
+
+### Why two handles per access level
+
+Windows grants access rights at `OpenProcess` time and never lets you add rights to an already-opened handle. A limited handle cannot be promoted to full access later, and re-opening the process to request a higher right costs another syscall (plus a race where the process may already have exited). So rather than opening one handle for the least-restrictive right and failing when a stronger operation comes along, the service opens every tier up front: each handle is a best-effort grant that is simply unusable for operations above its right. The caller then picks the most capable handle it actually holds, so protected processes still work through the limited handles while fully accessible processes get the strongest rights available in a single pre-opened set.
 
 ### Handle selection in callers
 
@@ -91,4 +95,4 @@ When a handle open fails during construction, the error is logged via [is_new_er
 | Thread handle counterpart | [ThreadHandle](ThreadHandle.md) |
 | Error deduplication | [is_new_error](../logging.rs/is_new_error.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

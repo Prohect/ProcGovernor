@@ -56,7 +56,7 @@ Creates a new `ThreadStats` with all counters zeroed, no handle, empty CPU set l
 
 **Return value**
 
-`ThreadStats` — A new instance with all fields at their default/zero values.
+`ThreadStats` - A new instance with all fields at their default/zero values.
 
 ### Default
 
@@ -76,11 +76,11 @@ impl fmt::Debug for ThreadStats {
 }
 ```
 
-Custom `Debug` implementation that resolves `start_address` to a module name via [resolve_address_to_module](../winapi.rs/resolve_address_to_module.md) instead of printing the raw numeric address. This makes debug output immediately actionable — showing e.g. `start_address: "game.dll+0x1A40"` instead of `start_address: 0x7FF612341A40`.
+Custom `Debug` implementation that resolves `start_address` to a module name via [resolve_address_to_module](../winapi.rs/resolve_address_to_module.md) instead of printing the raw numeric address. This makes debug output immediately actionable - showing e.g. `start_address: "game.dll+0x1A40"` instead of `start_address: 0x7FF612341A40`.
 
 **Included fields:** `last_total_time`, `cached_total_time`, `last_cycles`, `cached_cycles`, `pinned_cpu_set_ids`, `active_streak`, `start_address` (resolved), `original_priority`, `ideal_processor`.
 
-**Excluded fields:** `handle`, `last_system_thread_info`, `process_id` — omitted to reduce noise in debug output.
+**Excluded fields:** `handle`, `last_system_thread_info`, `process_id` - omitted to reduce noise in debug output.
 
 ## Remarks
 
@@ -103,7 +103,7 @@ Thread handles are opened lazily on first use (typically by [get_handles](../app
 
 ### CPU set pinning
 
-The `pinned_cpu_set_ids` field uses a stack-allocated `List<[u32; CONSUMER_CPUS]>` to avoid heap allocation for the common case of consumer systems (≤64 CPUs). When a thread is promoted to prime status, its dedicated CPU Set IDs are stored here. When demoted, this list is used to identify which CPU sets to clear, and the list is then emptied.
+The `pinned_cpu_set_ids` field uses a stack-allocated `List<[u32; CONSUMER_CPUS]>` to avoid heap allocation for the common case of consumer systems (up to 32 CPUs in this constant). When a thread is promoted to prime status, its dedicated CPU Set IDs are stored here. When demoted, this list is used to identify which CPU sets to clear, and the list is then emptied.
 
 ### Active streak lifecycle
 
@@ -112,7 +112,7 @@ The `pinned_cpu_set_ids` field uses a stack-allocated `List<[u32; CONSUMER_CPUS]
 | `0` | Thread is inactive or recently dropped below keep threshold |
 | `1` | Thread just exceeded entry threshold this iteration |
 | `2..min_active_streak-1` | Thread is building its streak, not yet eligible for promotion |
-| `≥ min_active_streak` | Thread is eligible for promotion via `select_top_threads_with_hysteresis` |
+| `>= min_active_streak` | Thread is eligible for promotion via `select_top_threads_with_hysteresis` |
 | `254` | Maximum streak value (hard cap to prevent `u8` overflow) |
 
 ## Requirements
@@ -137,4 +137,4 @@ The `pinned_cpu_set_ids` field uses a stack-allocated `List<[u32; CONSUMER_CPUS]
 | Module address resolution | [resolve_address_to_module](../winapi.rs/resolve_address_to_module.md) |
 | Hysteresis selection | [PrimeThreadScheduler](PrimeThreadScheduler.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -35,10 +35,10 @@ Closes all handles held by the struct. `r_limited_handle` is always closed uncon
 
 ### Handle closure order
 
-1. `r_limited_handle` — always closed
-2. `r_handle` — closed if not invalid
-3. `w_limited_handle` — closed if not invalid
-4. `w_handle` — closed if not invalid
+1. `r_limited_handle` - always closed
+2. `r_handle` - closed if not invalid
+3. `w_limited_handle` - closed if not invalid
+4. `w_handle` - closed if not invalid
 
 Each closure calls `CloseHandle` and discards the result.
 
@@ -50,7 +50,7 @@ Unlike [ProcessHandle](ProcessHandle.md), which uses `Option<HANDLE>` for its op
 
 ### Access level strategy
 
-The four handles represent a matrix of read/write × limited/full access:
+The four handles represent a matrix of read/write x limited/full access:
 
 |  | Limited | Full |
 |--|---------|------|
@@ -58,6 +58,8 @@ The four handles represent a matrix of read/write × limited/full access:
 | **Write** | `w_limited_handle` | `w_handle` |
 
 Limited access rights succeed more often (e.g., for protected processes) but support fewer operations. The caller should prefer limited handles when possible and fall back to checking `is_invalid()` on full handles before use.
+
+As with [ProcessHandle](ProcessHandle.md), access rights are fixed at `OpenThread` time, so all four tiers are opened once rather than re-opening the thread when a stronger operation is needed. This lets [get_thread_handle](get_thread_handle.md) return a set that works for the strongest operations the account is actually allowed to perform while still functioning (via the limited handles) for protected threads.
 
 ### Caching in ThreadStats
 
@@ -87,4 +89,4 @@ Limited access rights succeed more often (e.g., for protected processes) but sup
 | Process handle counterpart | [ProcessHandle](ProcessHandle.md) |
 | Thread stats cache | [ThreadStats](../scheduler.rs/ThreadStats.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

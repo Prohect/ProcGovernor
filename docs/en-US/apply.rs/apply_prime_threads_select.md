@@ -1,10 +1,10 @@
 # apply_prime_threads_select function (apply.rs)
 
-Selects the top threads for prime status using hysteresis-based promotion logic. This function is the decision layer of the prime thread scheduling pipeline — it determines *which* threads qualify for prime CPU pinning based on CPU cycle deltas and active streaks, without performing any actual system calls.
+Selects the top threads for prime status using hysteresis-based promotion logic. This function is the decision layer of the prime thread scheduling pipeline - it determines *which* threads qualify for prime CPU pinning based on CPU cycle deltas and active streaks, without performing any actual system calls.
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L794-800
+```ProcGovernor/src/apply.rs#L824-829
 pub fn apply_prime_threads_select(
     pid: u32,
     prime_count: usize,
@@ -39,18 +39,18 @@ This function does not return a value. Results are written in-place to the `is_p
 
 This function delegates entirely to [`PrimeThreadScheduler::select_top_threads_with_hysteresis`](../scheduler.rs/PrimeThreadScheduler.md), passing a predicate that considers a thread "currently assigned" if its `pinned_cpu_set_ids` is non-empty. The hysteresis algorithm applies two thresholds:
 
-- **Keep threshold** — A thread that is already prime stays prime if its cycle delta is at or above this percentage of the maximum cycle delta among all candidates.
-- **Entry threshold** — A thread that is not currently prime must exceed this (higher) percentage of the maximum *and* maintain an active streak of at least `min_active_streak` intervals before being promoted.
+- **Keep threshold** - A thread that is already prime stays prime if its cycle delta is at or above this percentage of the maximum cycle delta among all candidates.
+- **Entry threshold** - A thread that is not currently prime must exceed this (higher) percentage of the maximum *and* maintain an active streak of at least `min_active_streak` intervals before being promoted.
 
 This two-threshold approach prevents rapid flipping (thrashing) between prime and non-prime states when multiple threads have similar CPU utilization.
 
-The function is deliberately separated from `apply_prime_threads_promote` and `apply_prime_threads_demote` to maintain a clean **select → promote → demote** pipeline within [`apply_prime_threads`](apply_prime_threads.md).
+The function is deliberately separated from `apply_prime_threads_promote` and `apply_prime_threads_demote` to maintain a clean **select -> promote -> demote** pipeline within [`apply_prime_threads`](apply_prime_threads.md).
 
 ### Predicate: `is_currently_assigned`
 
 The closure passed to the hysteresis selector is:
 
-```ProcGovernor/src/apply.rs#L801-803
+```ProcGovernor/src/apply.rs#L830-832
 |thread_stats| {
     !thread_stats.pinned_cpu_set_ids.is_empty()
 }
@@ -72,10 +72,10 @@ A thread is considered currently assigned (and eligible for the lower keep thres
 
 | Topic | Description |
 |---|---|
-| [apply_prime_threads](apply_prime_threads.md) | Orchestrator that calls select → promote → demote |
+| [apply_prime_threads](apply_prime_threads.md) | Orchestrator that calls select -> promote -> demote |
 | [apply_prime_threads_promote](apply_prime_threads_promote.md) | Pins selected prime threads to CPUs and boosts priority |
 | [apply_prime_threads_demote](apply_prime_threads_demote.md) | Unpins and restores threads that lost prime status |
 | [prefetch_all_thread_cycles](prefetch_all_thread_cycles.md) | Collects cycle data consumed by selection |
 | [PrimeThreadScheduler](../scheduler.rs/PrimeThreadScheduler.md) | Scheduler owning hysteresis logic and thread statistics |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

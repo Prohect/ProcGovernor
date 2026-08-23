@@ -69,7 +69,7 @@ Converts an NT IO priority value back to its human-readable string name. Returns
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `val` | `u32` | The NT IO priority value (0–3). |
+| `val` | `u32` | The NT IO priority value (0-3). |
 
 ## Remarks
 
@@ -79,7 +79,7 @@ Like all priority enums in this module, `IOPriority` uses a single `const TABLE`
 
 ### Undocumented API
 
-Unlike process priority (which uses the documented `SetPriorityClass` API), IO priority is managed through the NT-native `NtSetInformationProcess` with `ProcessIoPriority` (information class 33). The `u32` values 0–3 are not officially documented by Microsoft but are well-established through reverse engineering and community documentation.
+Unlike process priority (which uses the documented `SetPriorityClass` API), IO priority is managed through the NT-native `NtSetInformationProcess` with `ProcessIoPriority` (information class 33). The `u32` values 0-3 are not officially documented by Microsoft but are well-established through reverse engineering and community documentation.
 
 ### High IO priority
 
@@ -87,13 +87,13 @@ Setting `IOPriority::High` (value `3`) requires the calling process to hold `SeI
 
 ### Note on from_str
 
-This `from_str` is an inherent method, not a `std::str::FromStr` trait implementation. It does not return a `Result` — unrecognized strings silently map to `IOPriority::None`.
+This `from_str` is an inherent method, not a `std::str::FromStr` trait implementation. It does not return a `Result` - unrecognized strings silently map to `IOPriority::None`.
 
 ## Requirements
 
 | | |
 |---|---|
-| **Module** | [`src/priority.rs`](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf/src/priority.rs) |
+| **Module** | [`src/priority.rs`](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0/src/priority.rs) |
 | **Used by** | [`apply_io_priority`](../apply.rs/apply_io_priority.md), config parser ([`read_config`](../config.rs/read_config.md)) |
 | **Win32 API** | `NtQueryInformationProcess` / `NtSetInformationProcess` with `ProcessIoPriority` |
 | **Privileges** | `SeIncreaseBasePriorityPrivilege` required for `High` variant |
@@ -108,4 +108,4 @@ This `from_str` is an inherent method, not a `std::str::FromStr` trait implement
 | IO priority application | [apply_io_priority](../apply.rs/apply_io_priority.md) |
 | Module overview | [priority.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

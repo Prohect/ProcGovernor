@@ -34,7 +34,7 @@ This function does not return a value. Results are communicated through the `mem
 
 ### Separator choice
 
-The colon `:` separator is used because the main rule syntax already uses `:` as a field delimiter. Within a group block (between `{` and `}`), process names are separated by colons — not commas or semicolons — to maintain consistency with the outer config line format.
+The colon `:` separator is used because the main rule syntax already uses `:` as a field delimiter. Within a group block (between `{` and `}`), process names are separated by colons - not commas or semicolons - to maintain consistency with the outer config line format.
 
 ### No deduplication
 
@@ -49,7 +49,7 @@ Given the input text `"game.exe: helper.exe: # comment: tool.EXE"`, the function
 | | |
 |---|---|
 | **Module** | `src/config.rs` |
-| **Visibility** | Private (`fn`) — internal to the config module |
+| **Visibility** | Private (`fn`) - internal to the config module |
 | **Callers** | [read_config](read_config.md) (inline group parsing), [collect_group_block](collect_group_block.md) (multi-line group parsing), [sort_and_group_config](sort_and_group_config.md) (auto-grouping tool) |
 | **Callees** | None (uses only `str` standard library methods) |
 | **Privileges** | None |
@@ -64,4 +64,4 @@ Given the input text `"game.exe: helper.exe: # comment: tool.EXE"`, the function
 | Main config reader | [read_config](read_config.md) |
 | Auto-grouping utility | [sort_and_group_config](sort_and_group_config.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

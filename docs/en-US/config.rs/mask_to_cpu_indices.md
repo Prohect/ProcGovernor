@@ -16,7 +16,7 @@ A 64-bit bitmask where bit *N* being set indicates that logical processor *N* sh
 
 ## Return value
 
-`List<[u32; CONSUMER_CPUS]>` — A stack-allocated small vector of CPU indices, sorted in ascending order. If `mask` is `0`, the returned list is empty.
+`List<[u32; CONSUMER_CPUS]>` - A stack-allocated small vector of CPU indices, sorted in ascending order. If `mask` is `0`, the returned list is empty.
 
 ## Remarks
 
@@ -54,4 +54,4 @@ The inverse of this function is [cpu_indices_to_mask](cpu_indices_to_mask.md), w
 | Hex mask parser | [parse_mask](parse_mask.md) |
 | Collection types | [List](../collections.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -1,6 +1,6 @@
 # apply module (ProcGovernor)
 
-The `apply` module is the core enforcement engine of ProcGovernor. It applies configured settings — process priority, CPU affinity, CPU sets, IO priority, memory priority, prime thread scheduling, and ideal processor hints — to running Windows processes. Each function reads the current state of a target process or thread via Windows API, compares it against the desired configuration, and makes changes only when a difference is detected. All changes and errors are accumulated into an [ApplyConfigResult](ApplyConfigResult.md) for structured logging.
+The `apply` module is the core enforcement engine of ProcGovernor. It applies configured settings - process priority, CPU affinity, CPU sets, IO priority, memory priority, prime thread scheduling, and ideal processor hints - to running Windows processes. Each function reads the current state of a target process or thread via Windows API, compares it against the desired configuration, and makes changes only when a difference is detected. All changes and errors are accumulated into an [ApplyConfigResult](ApplyConfigResult.md) for structured logging.
 
 ## Structs
 
@@ -40,4 +40,4 @@ The `apply` module is the core enforcement engine of ProcGovernor. It applies co
 | Error deduplication | [is_new_error](../logging.rs/is_new_error.md) |
 | Priority enums | [ProcessPriority](../priority.rs/ProcessPriority.md), [IOPriority](../priority.rs/IOPriority.md), [MemoryPriority](../priority.rs/MemoryPriority.md), [ThreadPriority](../priority.rs/ThreadPriority.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

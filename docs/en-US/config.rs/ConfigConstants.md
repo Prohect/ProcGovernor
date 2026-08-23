@@ -61,6 +61,10 @@ Constants are defined at the top of the config file using the `@NAME = value` sy
 
 Parsing is handled by [parse_constant](parse_constant.md). Unknown constant names produce a warning but do not cause a parse error.
 
+### No cross-field validation
+
+`config.rs` does not validate the relationship between the thresholds. Each value is parsed and stored verbatim by [parse_constant](parse_constant.md); there is no check that `entry_threshold` is greater than or equal to `keep_threshold`. A misconfigured file is accepted without error, and any ordering guarantee that prevents promote/demote oscillation is enforced by the [PrimeThreadScheduler](../scheduler.rs/PrimeThreadScheduler.md), not the config parser.
+
 ### Propagation on hot-reload
 
 When the configuration file is hot-reloaded via [hotreload_config](hotreload_config.md), the new `ConfigConstants` are copied into the [PrimeThreadScheduler](../scheduler.rs/PrimeThreadScheduler.md) instance so that the updated thresholds take effect on the next polling iteration.
@@ -86,4 +90,4 @@ When the configuration file is hot-reloaded via [hotreload_config](hotreload_con
 | Hot-reload mechanism | [hotreload_config](hotreload_config.md) |
 | Config result container | [ConfigResult](ConfigResult.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

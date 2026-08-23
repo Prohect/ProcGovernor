@@ -35,7 +35,7 @@ The `cli.time_resolution` value is expressed in 100-nanosecond (100ns) units, ma
 1. If `cli.time_resolution == 0`, the function returns immediately without calling any API.
 2. Otherwise, `NtSetTimerResolution` is called with `set_resolution = true` to request the specified interval.
 3. The API returns the *previous* ("elder") timer resolution in its `p_current_resolution` out-parameter.
-4. On success (`NTSTATUS >= 0`), both the requested and previous resolutions are logged in milliseconds (value ÷ 10,000).
+4. On success (`NTSTATUS >= 0`), both the requested and previous resolutions are logged in milliseconds (value / 10,000).
 5. On failure (`NTSTATUS < 0`), the NTSTATUS code is logged in hexadecimal format.
 
 ### System-wide effect
@@ -89,4 +89,4 @@ This achieves the same effect as the documented `timeBeginPeriod`/`timeEndPeriod
 | CLI argument parsing | [cli.rs](../cli.rs/README.md) |
 | NT FFI declarations | [winapi.rs](README.md) (External FFI section) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

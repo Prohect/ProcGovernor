@@ -19,10 +19,10 @@ fn parse_ideal_processor_spec(
 
 The ideal processor specification string from field 7 of a config rule line. The format consists of one or more segments, each beginning with `*` followed by a CPU alias name and optionally an `@` delimiter with semicolon-separated module prefixes. Examples:
 
-- `"0"` — No ideal processor rules (returns empty vector).
-- `"*pcore"` — Assign all threads to the alias `pcore`'s CPUs.
-- `"*pcore@engine.dll;render.dll"` — Assign only threads from `engine.dll` or `render.dll` to `pcore` CPUs.
-- `"*pcore@engine.dll*ecore@audio.dll"` — Two rules: engine threads to P-cores, audio threads to E-cores.
+- `"0"` - No ideal processor rules (returns empty vector).
+- `"*pcore"` - Assign all threads to the alias `pcore`'s CPUs.
+- `"*pcore@engine.dll;render.dll"` - Assign only threads from `engine.dll` or `render.dll` to `pcore` CPUs.
+- `"*pcore@engine.dll*ecore@audio.dll"` - Two rules: engine threads to P-cores, audio threads to E-cores.
 
 `line_number: usize`
 
@@ -38,7 +38,7 @@ The map of currently defined CPU aliases, populated by earlier [parse_alias](par
 
 ## Return value
 
-`Vec<IdealProcessorRule>` — A list of [IdealProcessorRule](IdealProcessorRule.md) entries, each containing a CPU index list and a prefix filter list. Returns an empty vector if the spec is `"0"`, empty, or entirely invalid.
+`Vec<IdealProcessorRule>` - A list of [IdealProcessorRule](IdealProcessorRule.md) entries, each containing a CPU index list and a prefix filter list. Returns an empty vector if the spec is `"0"`, empty, or entirely invalid.
 
 ## Remarks
 
@@ -51,13 +51,13 @@ The map of currently defined CPU aliases, populated by earlier [parse_alias](par
    - If `@` is present, the portion before `@` is the alias name and the portion after is a semicolon-separated list of module prefixes.
    - If `@` is absent, the entire segment is the alias name and the prefix list is empty (matching all threads).
 5. **Alias resolution:** The alias name is lowercased and looked up in `cpu_aliases`. If the alias does not exist, an error is pushed and the segment is skipped.
-6. **Empty CPU check:** If the resolved CPU list is empty (the alias maps to no CPUs), the segment is skipped entirely — no rule is produced.
+6. **Empty CPU check:** If the resolved CPU list is empty (the alias maps to no CPUs), the segment is skipped entirely - no rule is produced.
 7. **Prefix normalization:** Each prefix string is trimmed, lowercased, and empty strings are filtered out.
 8. **Rule construction:** An [IdealProcessorRule](IdealProcessorRule.md) is created with the resolved CPUs and the prefix list, then pushed onto the result vector.
 
 ### Relationship with prime thread prefixes
 
-The ideal processor specification syntax is similar to — but independent from — the prime thread prefix syntax parsed by [parse_and_insert_rules](parse_and_insert_rules.md) in field 4. Both use the `*alias@prefix` pattern, but they serve different purposes:
+The ideal processor specification syntax is similar to - but independent from - the prime thread prefix syntax parsed by [parse_and_insert_rules](parse_and_insert_rules.md) in field 4. Both use the `*alias@prefix` pattern, but they serve different purposes:
 
 | Feature | Prime threads (field 4) | Ideal processors (field 7) |
 |---------|------------------------|---------------------------|
@@ -75,9 +75,9 @@ Field 7 in the rule format can contain either an ideal processor spec (starting 
 
 Errors from this function are appended to the `errors` vector and eventually appear in the [ConfigResult](ConfigResult.md)'s error list. The following conditions produce errors:
 
-- **Missing `*` prefix:** `"Line {N}: Ideal processor spec must start with '*', got '{spec}'"` — The entire spec is rejected.
-- **Empty alias name:** `"Line {N}: Empty alias in ideal processor rule '*{segment}'"` — The individual segment is skipped; other segments may still succeed.
-- **Unknown alias:** `"Line {N}: Unknown CPU alias '*{alias}' in ideal processor specification"` — The segment is skipped.
+- **Missing `*` prefix:** `"Line {N}: Ideal processor spec must start with '*', got '{spec}'"` - The entire spec is rejected.
+- **Empty alias name:** `"Line {N}: Empty alias in ideal processor rule '*{segment}'"` - The individual segment is skipped; other segments may still succeed.
+- **Unknown alias:** `"Line {N}: Unknown CPU alias '*{alias}' in ideal processor specification"` - The segment is skipped.
 
 ### Config syntax example
 
@@ -86,10 +86,10 @@ Errors from this function are appended to the `errors` vector and eventually app
 *ecore = 8-19
 
 # All threads get ideal processor hints on P-cores
-game.exe:normal:0:0:0:none:none:*pcore:1
+game.exe:normal:0:0:0:0:none:none:*pcore:1
 
 # Per-module ideal processor hints
-game2.exe:normal:0:0:0:none:none:*pcore@engine.dll;render.dll*ecore@audio.dll:1
+game2.exe:normal:0:0:0:0:none:none:*pcore@engine.dll;render.dll*ecore@audio.dll:1
 ```
 
 In the second example, two [IdealProcessorRule](IdealProcessorRule.md) entries are created:
@@ -102,7 +102,7 @@ In the second example, two [IdealProcessorRule](IdealProcessorRule.md) entries a
 | | |
 |---|---|
 | **Module** | `src/config.rs` |
-| **Visibility** | Private (`fn`) — internal to the config module |
+| **Visibility** | Private (`fn`) - internal to the config module |
 | **Callers** | [parse_and_insert_rules](parse_and_insert_rules.md) (field 7 of rule lines) |
 | **Callees** | CPU alias map lookup (no function calls; inline alias resolution) |
 | **Dependencies** | [IdealProcessorRule](IdealProcessorRule.md), [HashMap](../collections.rs/README.md), [List](../collections.rs/README.md) |
@@ -120,4 +120,4 @@ In the second example, two [IdealProcessorRule](IdealProcessorRule.md) entries a
 | Prime thread prefix (related concept) | [PrimePrefix](PrimePrefix.md) |
 | Alias resolution for other fields | [resolve_cpu_spec](resolve_cpu_spec.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

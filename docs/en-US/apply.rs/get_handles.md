@@ -4,7 +4,7 @@ Extracts read and write handles from a [ProcessHandle](../winapi.rs/ProcessHandl
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L63-64
+```ProcGovernor/src/apply.rs#L64
 fn get_handles(process_handle: &ProcessHandle) -> (Option<HANDLE>, Option<HANDLE>)
 ```
 
@@ -20,8 +20,8 @@ Returns a tuple `(Option<HANDLE>, Option<HANDLE>)` where:
 
 | Index | Description |
 |-------|-------------|
-| `.0` | Read handle — `r_handle` if present (`Some`), otherwise `Some(r_limited_handle)`. |
-| `.1` | Write handle — `w_handle` if present (`Some`), otherwise `Some(w_limited_handle)`. |
+| `.0` | Read handle - `r_handle` if present (`Some`), otherwise `Some(r_limited_handle)`. |
+| `.1` | Write handle - `w_handle` if present (`Some`), otherwise `Some(w_limited_handle)`. |
 
 Both elements are always `Some` when the `ProcessHandle` was successfully opened, because `r_limited_handle` and `w_limited_handle` are unconditionally populated. The `Option` wrapper allows callers to pattern-match with `let (Some(r), Some(w)) = get_handles(...) else { return; }` to bail out when handles are invalid.
 
@@ -50,4 +50,4 @@ Both elements are always `Some` when the `ProcessHandle` was successfully opened
 | Process priority application | [apply_priority](apply_priority.md) |
 | Process affinity application | [apply_affinity](apply_affinity.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

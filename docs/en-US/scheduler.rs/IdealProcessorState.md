@@ -19,7 +19,7 @@ pub struct IdealProcessorState {
 
 | Member | Type | Description |
 |--------|------|-------------|
-| `current_group` | `u16` | The processor group of the currently assigned ideal processor. On systems with a single processor group (≤64 logical processors), this is always `0`. |
+| `current_group` | `u16` | The processor group of the currently assigned ideal processor. On systems with a single processor group (up to 64 logical processors), this is always `0`. |
 | `current_number` | `u8` | The logical processor number within `current_group` that is currently set as the thread's ideal processor. |
 | `previous_group` | `u16` | The processor group of the ideal processor from the prior polling iteration. Used to detect whether the assignment has changed. |
 | `previous_number` | `u8` | The logical processor number within `previous_group` from the prior polling iteration. |
@@ -37,7 +37,7 @@ Creates a new `IdealProcessorState` with all fields zeroed and `is_assigned` set
 
 **Return value**
 
-`IdealProcessorState` — A default-initialized state representing an unassigned thread.
+`IdealProcessorState` - A default-initialized state representing an unassigned thread.
 
 ### Default
 
@@ -53,7 +53,7 @@ Delegates to `IdealProcessorState::new()`.
 
 - The `current_*` / `previous_*` split enables change detection without querying the OS. On each apply cycle, the caller writes new values into `current_group` and `current_number`, then compares against `previous_group` and `previous_number` to decide whether a `SetThreadIdealProcessorEx` call is necessary.
 - After a successful update, the caller copies `current_*` into `previous_*` for the next iteration.
-- The struct derives `Copy` because it is a small, stack-only value type (10 bytes) with no heap allocations or resource ownership.
+- The struct derives `Copy` because it is a small, stack-only value type (8 bytes) with no heap allocations or resource ownership.
 - The `is_assigned` flag is checked by `select_top_threads_with_hysteresis` via its `is_currently_assigned` callback to determine whether a thread is already occupying a prime slot. This is a key input to the hysteresis logic that prevents promotion/demotion thrashing.
 
 ### Relationship to Windows PROCESSOR_NUMBER
@@ -79,4 +79,4 @@ The `current_group`/`current_number` pair maps directly to the Windows `PROCESSO
 | Ideal processor get wrapper | [get_thread_ideal_processor_ex](../winapi.rs/get_thread_ideal_processor_ex.md) |
 | Thread selection with hysteresis | [PrimeThreadScheduler](PrimeThreadScheduler.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -17,12 +17,12 @@ pub fn set_thread_ideal_processor_ex(
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `thread_handle` | `HANDLE` | A valid thread handle with `THREAD_SET_INFORMATION` access. Typically sourced from [ThreadHandle](ThreadHandle.md)`.w_handle`. The caller must verify the handle is not invalid before calling this function. |
-| `group` | `u16` | The processor group number for the ideal processor. On single-group systems (≤64 logical processors), this is always `0`. |
+| `group` | `u16` | The processor group number for the ideal processor. On single-group systems (<=64 logical processors), this is always `0`. |
 | `number` | `u8` | The logical processor number within the specified `group` to set as the thread's ideal processor. For example, `0` targets the first processor in the group. |
 
 ## Return value
 
-`Result<PROCESSOR_NUMBER, Error>` — On success, returns the thread's **previous** ideal processor as a `PROCESSOR_NUMBER` struct (containing `Group`, `Number`, and `Reserved` fields). On failure, returns a Windows `Error` with the underlying Win32 error code.
+`Result<PROCESSOR_NUMBER, Error>` - On success, returns the thread's **previous** ideal processor as a `PROCESSOR_NUMBER` struct (containing `Group`, `Number`, and `Reserved` fields). On failure, returns a Windows `Error` with the underlying Win32 error code.
 
 ## Remarks
 
@@ -37,7 +37,7 @@ pub fn set_thread_ideal_processor_ex(
 |-----------|----------|
 | Invalid thread handle | Returns `Err(Error)` with `ERROR_INVALID_HANDLE` |
 | Handle lacks `THREAD_SET_INFORMATION` access | Returns `Err(Error)` with `ERROR_ACCESS_DENIED` |
-| Invalid group or number (exceeds system topology) | Returns `Err(Error)` — behavior is OS-version-dependent |
+| Invalid group or number (exceeds system topology) | Returns `Err(Error)` - behavior is OS-version-dependent |
 
 ### Relationship to get_thread_ideal_processor_ex
 
@@ -63,4 +63,4 @@ This function is the write counterpart to [get_thread_ideal_processor_ex](get_th
 | Thread handle providing write access | [ThreadHandle](ThreadHandle.md) |
 | Apply function that sets ideal processors | [apply_ideal_processors](../apply.rs/apply_ideal_processors.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

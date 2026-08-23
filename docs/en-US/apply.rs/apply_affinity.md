@@ -4,7 +4,7 @@ Sets the CPU affinity mask for a process, restricting it to run only on specifie
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L134-142
+```ProcGovernor/src/apply.rs#L168-176
 pub fn apply_affinity<'a>(
     pid: u32,
     config: &ProcessLevelConfig,
@@ -97,4 +97,4 @@ Affinity: 0xFF -> 0x15
 | [ProcessLevelConfig](../config.rs/ProcessLevelConfig.md) | Configuration struct containing `affinity_cpus` |
 | [ProcessHandle](../winapi.rs/ProcessHandle.md) | Process handle wrapper with read/write access levels |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

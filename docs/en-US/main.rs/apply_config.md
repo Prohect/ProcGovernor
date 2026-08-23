@@ -1,6 +1,6 @@
 # apply_config function (main.rs)
 
-Combined entry point that applies both process-level and thread-level configuration for a single matched process. Creates a shared thread cache so that thread enumeration is performed at most once per process per iteration, then delegates to [apply_process_level](apply_process_level.md) and [apply_thread_level](apply_thread_level.md). Tracks which PIDs have been processed at each level and logs the merged results.
+Combined entry point that applies both process-level and thread-level configuration for a single matched process. Creates a shared thread cache so that thread enumeration is performed at most once per process per iteration, then delegates to [apply_process_level](apply_process_level.md) for process-level work and to either the v2 [apply_thread_level](apply_thread_level.md) path or the v3 [engine3::apply_rule](../engine3/mod.rs/apply_rule.md) path for thread-level work, depending on whether the config is a v3 file. Tracks which PIDs have been processed at each level and logs the merged results.
 
 ## Syntax
 
@@ -17,6 +17,9 @@ fn apply_config(
     name: &&str,
     process_level_config: &ProcessLevelConfig,
     process: &ProcessEntry,
+    runtime3: Option<&engine3::Runtime3>,
+    ledger: Option<&engine3::ledger::CoreLedger>,
+    engine3_state: &mut Engine,
 )
 ```
 
@@ -28,27 +31,27 @@ The parsed [CLI arguments](../cli.rs/CliArgs.md). Used to read `cli.dry_run` whi
 
 `configs: &ConfigResult`
 
-The full [ConfigResult](../config.rs/ConfigResult.md). Used to look up a matching [ThreadLevelConfig](../config.rs/ThreadLevelConfig.md) from `configs.thread_level_configs` by `grade` and `name`.
+The full [ConfigResult](../config.rs/ConfigResult.md). Used to look up a matching [ThreadLevelConfig](../config.rs/ThreadLevelConfig.md) from `configs.thread_level_configs` by `grade` and `name`. For a v3 file this map is empty (the v3 thread-level work lives in the engine3 rule list), so this lookup never fires.
 
 `prime_core_scheduler: &mut PrimeThreadScheduler`
 
-The [PrimeThreadScheduler](../scheduler.rs/PrimeThreadScheduler.md) instance, passed through to [apply_thread_level](apply_thread_level.md) for prime thread tracking and scheduling.
+The [PrimeThreadScheduler](../scheduler.rs/PrimeThreadScheduler.md) instance, passed through to [apply_thread_level](apply_thread_level.md) for v2 prime thread tracking and scheduling. Ignored on the v3 path.
 
 `job_manager: &mut JobObjectManager`
 
-The job object manager that caches and manages named Windows Job Objects for kernel-enforced CPU affinity. Passed through to [`apply_process_level`](apply_process_level.md). See [`JobObjectManager`](../job_object.rs/JobObjectManager.md).
+The job object manager that caches and manages named Windows Job Objects for kernel-enforced CPU affinity. Passed through to [`apply_process_level`](apply_process_level.md) so job object affinity is applied before the process handle is dropped. See [`JobObjectManager`](../job_object.rs/JobObjectManager.md).
 
 `process_level_applied: &mut SmallVec<[u32; PIDS]>`
 
-Running list of PIDs that have already had process-level settings applied. The current `pid` is appended unconditionally after [apply_process_level](apply_process_level.md) completes. On subsequent iterations (unless `-continuous_process_level_apply` is set), PIDs in this list are skipped for process-level work.
+Running list of PIDs that have already had process-level settings applied. The current `pid` is appended unconditionally after the process-level apply completes. On subsequent iterations (unless `-continuous_process_level_apply` is set), PIDs in this list are skipped for process-level work.
 
 `thread_level_applied: &mut SmallVec<[u32; PENDING]>`
 
-Running list of PIDs that have had thread-level settings applied in the *current* iteration. The current `pid` is appended only when a [ThreadLevelConfig](../config.rs/ThreadLevelConfig.md) exists and [apply_thread_level](apply_thread_level.md) is invoked. This prevents the same process from being processed twice in a single loop iteration (which would break the scheduler's delta-based cycle time tracking).
+Running list of PIDs that have had thread-level settings applied in the *current* iteration. The current `pid` is appended only when a thread-level config exists (v2) or a v3 rule with pools/ideals/track exists. This prevents the same process from being processed twice in a single loop iteration (which would break the cycle-delta tracking).
 
 `grade: &u32`
 
-The configuration grade (polling frequency multiplier) under which the matched rule was found. Used to look up the corresponding thread-level config in `configs.thread_level_configs`.
+The configuration grade (polling frequency multiplier) under which the matched rule was found. Used to look up the corresponding v2 thread-level config in `configs.thread_level_configs`.
 
 `pid: &u32`
 
@@ -56,15 +59,27 @@ The process identifier of the target process.
 
 `name: &&str`
 
-The lowercase executable name of the target process (e.g., `"chrome.exe"`). Used as the key to look up thread-level config.
+The lowercase executable name of the target process (e.g., `"chrome.exe"`). Used as the key to look up thread-level config and as the key into the v3 rule list.
 
 `process_level_config: &ProcessLevelConfig`
 
-The [ProcessLevelConfig](../config.rs/ProcessLevelConfig.md) that matched this process. Forwarded to [apply_process_level](apply_process_level.md).
+The [ProcessLevelConfig](../config.rs/ProcessLevelConfig.md) that matched this process. Forwarded to [apply_process_level](apply_process_level.md). For v3 files this is the translated process-level config generated by `engine3::load` so the v2 process-level machinery is reused verbatim.
 
 `process: &ProcessEntry`
 
 The [ProcessEntry](../process.rs/ProcessEntry.md) from the current snapshot, used to enumerate threads via `process.get_threads()`.
+
+`runtime3: Option<&engine3::Runtime3>`
+
+The optional [Runtime3](../engine3/mod.rs/Runtime3.md) - `Some` only when the config file is a v3 file. When `None` the function runs the pure v2 path. Never `None` on the engine3 branch because the caller only passes it together with `ledger`.
+
+`ledger: Option<&engine3::ledger::CoreLedger>`
+
+The per-loop [CoreLedger](../engine3/ledger.rs/CoreLedger.md) mapping physical cores to their owning (pid, pool). Rebuilt every loop; required to claim cores in declaration order across processes.
+
+`engine3_state: &mut Engine`
+
+The per-(pid, tid) v3 runtime [Engine](../engine3/stats.rs/Engine.md) holding cycle data, streaks, and placements. Mutated by [engine3::apply_rule](../engine3/mod.rs/apply_rule.md). Exists for v2 runs too but stays empty; all v2-vs-v3 dispatch keys off `runtime3`, never off engine emptiness.
 
 ## Return value
 
@@ -74,15 +89,20 @@ This function does not return a value. All results are communicated through `pro
 
 ### Thread cache
 
-The function creates a `OnceCell<HashMap<u32, SYSTEM_THREAD_INFORMATION>>` that lazily evaluates `process.get_threads()`. This cell is shared by closure reference across both [apply_process_level](apply_process_level.md) and [apply_thread_level](apply_thread_level.md), ensuring that thread enumeration — which involves `NtQuerySystemInformation` — happens at most once per call regardless of how many apply functions need thread data.
+The function creates a `OnceCell<HashMap<u32, SYSTEM_THREAD_INFORMATION>>` that lazily evaluates `process.get_threads()`. This cell is shared by closure reference across [apply_process_level](apply_process_level.md), the v2 thread-level path, and the v3 [engine3::apply_rule](../engine3/mod.rs/apply_rule.md) call, ensuring that thread enumeration - which involves `NtQuerySystemInformation` - happens at most once per call regardless of how many apply functions need thread data.
 
 ### Two-level apply flow
 
 1. A fresh [ApplyConfigResult](../apply.rs/ApplyConfigResult.md) is created.
-2. [apply_process_level](apply_process_level.md) is called unconditionally with the process-level config.
-3. The function then looks up a thread-level config at `configs.thread_level_configs[grade][name]`. If one exists, [apply_thread_level](apply_thread_level.md) is called and the PID is added to `thread_level_applied`.
-4. The PID is always added to `process_level_applied`.
-5. [log_apply_results](log_apply_results.md) is called with the accumulated result.
+2. [apply_process_level](apply_process_level.md) is called unconditionally with the process-level config and the job manager.
+3. The function looks up a v2 thread-level config at `configs.thread_level_configs[grade][name]`. If one exists, [apply_thread_level](apply_thread_level.md) is called and the PID is added to `thread_level_applied`.
+4. **v3 branch** - When `runtime3` and `ledger` are both `Some`, the PID is not already in `thread_level_applied`, and `runtime3.rule_for(name)` yields a rule whose pools, ideals, or track are non-empty, then [engine3::apply_rule](../engine3/mod.rs/apply_rule.md) is called and the PID is added to `thread_level_applied`. The guard mirrors the v2 guard: a pid already applied in this iteration must not be re-decided, because cycle deltas would read as 0.
+5. The PID is always added to `process_level_applied`.
+6. [log_apply_results](log_apply_results.md) is called with the accumulated result.
+
+### v2 vs v3 dispatch rationale
+
+The v3 translation produces a [ConfigResult](../config.rs/ConfigResult.md) that carries process-level buckets but **no** `thread_level_configs` (DESIGN_V3.md step 4). Therefore the v2 thread-level block at step 3 never runs for a v3 file, and thread-level work is handled entirely by engine3 pools. This lets one `apply_config` serve both worlds: v2 files flow through the existing scheduler, v3 files flow through engine3, and the shared process-level machinery is reused verbatim.
 
 ### Grade invariant
 
@@ -93,8 +113,8 @@ The function asserts (by convention) that the grade used to look up the process-
 | | |
 |---|---|
 | **Module** | `src/main.rs` |
-| **Callers** | [main](main.md) loop — both the ETW-pending path and the full-match path |
-| **Callees** | [apply_process_level](apply_process_level.md), [apply_thread_level](apply_thread_level.md), [log_apply_results](log_apply_results.md), `ProcessEntry::get_threads` |
+| **Callers** | [main](main.md) loop - both the ETW-pending path and the full-match path |
+| **Callees** | [apply_process_level](apply_process_level.md), [apply_thread_level](apply_thread_level.md), [engine3::apply_rule](../engine3/mod.rs/apply_rule.md), [log_apply_results](log_apply_results.md), `ProcessEntry::get_threads` |
 | **Win32 API** | None directly (delegated to callees) |
 | **Privileges** | None directly (delegated to callees) |
 
@@ -106,7 +126,10 @@ The function asserts (by convention) that the grade used to look up the process-
 | Thread-level apply wrapper | [apply_thread_level](apply_thread_level.md) |
 | Result logging | [log_apply_results](log_apply_results.md) |
 | Result accumulator | [ApplyConfigResult](../apply.rs/ApplyConfigResult.md) |
+| v3 rule apply | [engine3::apply_rule](../engine3/mod.rs/apply_rule.md) |
+| v3 runtime | [Runtime3](../engine3/mod.rs/Runtime3.md) |
+| v3 engine state | [Engine](../engine3/stats.rs/Engine.md) |
 | Configuration types | [ProcessLevelConfig](../config.rs/ProcessLevelConfig.md), [ThreadLevelConfig](../config.rs/ThreadLevelConfig.md) |
 | Module overview | [main.rs](README.md) |
 
-*Documented for Commit: [e8d16f2](https://github.com/Prohect/ProcGovernor/tree/e8d16f2bb3258b3aa6d761002188fe68b71ca85f)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

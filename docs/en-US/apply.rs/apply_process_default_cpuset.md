@@ -4,7 +4,7 @@ Sets the default CPU set for a process using the Windows CPU Sets API, providing
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L298-308
+```ProcGovernor/src/apply.rs#L330-337
 pub fn apply_process_default_cpuset<'a>(
     pid: u32,
     config: &ProcessLevelConfig,
@@ -51,17 +51,17 @@ Unlike hard affinity masks set via `SetProcessAffinityMask`, CPU sets provide a 
 
 ### Algorithm
 
-1. **Early exit** — Returns immediately if `config.cpu_set_cpus` is empty or if the global CPU set information cache is empty.
-2. **Dry run** — If `dry_run` is `true`, records the intended CPU set and returns.
-3. **Convert indices** — Translates the configured CPU indices to Windows CPU Set IDs via `cpusetids_from_indices`.
-4. **Query current** — Calls `GetProcessDefaultCpuSets` with `None` buffer first:
+1. **Early exit** - Returns immediately if `config.cpu_set_cpus` is empty or if the global CPU set information cache is empty.
+2. **Dry run** - If `dry_run` is `true`, records the intended CPU set and returns.
+3. **Convert indices** - Translates the configured CPU indices to Windows CPU Set IDs via `cpusetids_from_indices`.
+4. **Query current** - Calls `GetProcessDefaultCpuSets` with `None` buffer first:
    - If it succeeds, the process has no default CPU set assigned, so a change is needed.
    - If it fails with error code **122** (`ERROR_INSUFFICIENT_BUFFER`), the process already has a CPU set. A second call with a correctly sized buffer retrieves the current set IDs for comparison.
    - Any other error is logged via [log_error_if_new](log_error_if_new.md).
-5. **Compare** — If the current CPU set IDs match the target, no action is taken.
-6. **Reset ideal (optional)** — If `config.cpu_set_reset_ideal` is `true`, calls [reset_thread_ideal_processors](reset_thread_ideal_processors.md) with `config.cpu_set_cpus` *before* applying the new CPU set. This prevents stale ideal processor assignments from overriding the new CPU preference.
-7. **Apply** — Calls `SetProcessDefaultCpuSets` with the target CPU set IDs.
-8. **Log** — On success, records a change message showing the transition from old to new CPU indices. On failure, logs the error.
+5. **Compare** - If the current CPU set IDs match the target, no action is taken.
+6. **Reset ideal (optional)** - If `config.cpu_set_reset_ideal` is `true`, calls [reset_thread_ideal_processors](reset_thread_ideal_processors.md) with `config.cpu_set_cpus` *before* applying the new CPU set. This prevents stale ideal processor assignments from overriding the new CPU preference.
+7. **Apply** - Calls `SetProcessDefaultCpuSets` with the target CPU set IDs.
+8. **Log** - On success, records a change message showing the transition from old to new CPU indices. On failure, logs the error.
 
 ### Two-pass query pattern
 
@@ -91,4 +91,4 @@ CPU sets and affinity masks are independent mechanisms. A process can have both 
 | [ProcessLevelConfig](../config.rs/ProcessLevelConfig.md) | Configuration struct with `cpu_set_cpus` and `cpu_set_reset_ideal` fields |
 | [ApplyConfigResult](ApplyConfigResult.md) | Accumulator for changes and errors |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

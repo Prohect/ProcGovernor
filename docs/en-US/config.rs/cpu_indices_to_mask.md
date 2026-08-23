@@ -12,11 +12,11 @@ pub fn cpu_indices_to_mask(cpus: &[u32]) -> usize
 
 `cpus: &[u32]`
 
-A slice of CPU index numbers (zero-based). Each value represents a logical processor number. Indices equal to or greater than 64 are silently ignored because a `usize` bitmask on 64-bit Windows can only represent processors 0–63.
+A slice of CPU index numbers (zero-based). Each value represents a logical processor number. Indices equal to or greater than 64 are silently ignored because a `usize` bitmask on 64-bit Windows can only represent processors 0-63.
 
 ## Return value
 
-`usize` — A bitmask where bit *N* is set to 1 if CPU index *N* is present in the input slice.
+`usize` - A bitmask where bit *N* is set to 1 if CPU index *N* is present in the input slice.
 
 ## Remarks
 
@@ -35,7 +35,7 @@ The returned value follows the Windows `DWORD_PTR` affinity mask convention:
 
 ### 64-core limit
 
-CPU indices ≥ 64 are silently skipped. This means the function only produces valid results for systems with a single processor group (up to 64 logical processors). For systems with more than 64 cores, the CPU Sets API should be used instead of affinity masks — see [apply_process_default_cpuset](../apply.rs/apply_process_default_cpuset.md).
+CPU indices >= 64 are silently skipped. This means the function only produces valid results for systems with a single processor group (up to 64 logical processors). For systems with more than 64 cores, the CPU Sets API should be used instead of affinity masks - see [apply_process_default_cpuset](../apply.rs/apply_process_default_cpuset.md).
 
 ### Usage in the apply pipeline
 
@@ -45,7 +45,7 @@ This function is called by [apply_affinity](../apply.rs/apply_affinity.md) to co
 
 | | |
 |---|---|
-| **Module** | [`src/config.rs`](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf/src/config.rs) |
+| **Module** | [`src/config.rs`](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0/src/config.rs) |
 | **Callers** | [apply_affinity](../apply.rs/apply_affinity.md), [apply_prime_threads_promote](../apply.rs/apply_prime_threads_promote.md), [parse_mask](parse_mask.md), [convert](convert.md) |
 | **Callees** | None |
 | **Privileges** | None |
@@ -60,4 +60,4 @@ This function is called by [apply_affinity](../apply.rs/apply_affinity.md) to co
 | Affinity application | [apply_affinity](../apply.rs/apply_affinity.md) |
 | Module overview | [config.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

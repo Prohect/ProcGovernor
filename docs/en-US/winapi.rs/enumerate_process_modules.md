@@ -16,7 +16,7 @@ fn enumerate_process_modules(pid: u32) -> Vec<(usize, usize, String)>
 
 ## Return value
 
-`Vec<(usize, usize, String)>` — A vector of tuples where each element represents a loaded module:
+`Vec<(usize, usize, String)>` - A vector of tuples where each element represents a loaded module:
 
 | Tuple index | Type | Description |
 |-------------|------|-------------|
@@ -33,16 +33,16 @@ Returns an empty `Vec` if:
 
 ### Implementation steps
 
-1. **Open process** — Opens the target process with `PROCESS_QUERY_INFORMATION | PROCESS_VM_READ` via `OpenProcess`. Both access rights are required: `PROCESS_QUERY_INFORMATION` for module enumeration, and `PROCESS_VM_READ` for reading module names from the target process's address space.
+1. **Open process** - Opens the target process with `PROCESS_QUERY_INFORMATION | PROCESS_VM_READ` via `OpenProcess`. Both access rights are required: `PROCESS_QUERY_INFORMATION` for module enumeration, and `PROCESS_VM_READ` for reading module names from the target process's address space.
 
-2. **Enumerate modules** — Calls `EnumProcessModulesEx` with `LIST_MODULES_ALL` to retrieve module handles for both 32-bit and 64-bit modules. The function uses a fixed-size array of 1024 `HMODULE` slots, which is sufficient for the vast majority of processes.
+2. **Enumerate modules** - Calls `EnumProcessModulesEx` with `LIST_MODULES_ALL` to retrieve module handles for both 32-bit and 64-bit modules. The function uses a fixed-size array of 1024 `HMODULE` slots, which is sufficient for the vast majority of processes.
 
-3. **Query each module** — For each returned module handle:
+3. **Query each module** - For each returned module handle:
    - `GetModuleInformation` retrieves the `MODULEINFO` structure containing `lpBaseOfDll` (base address) and `SizeOfImage` (module size).
    - `GetModuleBaseNameW` retrieves the module's base name as a UTF-16 string, which is converted to a Rust `String` via `String::from_utf16_lossy`.
    - Modules where either call fails are silently skipped.
 
-4. **Cleanup** — The process handle is closed via `CloseHandle` before returning, on both success and early-exit paths.
+4. **Cleanup** - The process handle is closed via `CloseHandle` before returning, on both success and early-exit paths.
 
 ### Module limit
 
@@ -54,7 +54,7 @@ This function is module-private (`fn`, not `pub fn`) and is only called by [reso
 
 ### Error handling
 
-All Win32 API failures are handled by returning an empty result or skipping the failing module — no errors are logged or propagated. This is intentional because module enumeration is a best-effort diagnostic feature; failure does not affect the service's core functionality.
+All Win32 API failures are handled by returning an empty result or skipping the failing module - no errors are logged or propagated. This is intentional because module enumeration is a best-effort diagnostic feature; failure does not affect the service's core functionality.
 
 ### Access requirements
 
@@ -80,4 +80,4 @@ The combination of `PROCESS_QUERY_INFORMATION | PROCESS_VM_READ` is more restric
 | Thread start address query | [get_thread_start_address](get_thread_start_address.md) |
 | ThreadStats that stores start_address | [ThreadStats](../scheduler.rs/ThreadStats.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

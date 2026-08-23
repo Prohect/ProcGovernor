@@ -1,6 +1,8 @@
 # event_trace module (ProcGovernor)
 
-The `event_trace` module implements a minimal ETW (Event Tracing for Windows) consumer for real-time process start/stop monitoring. It subscribes to the **Microsoft-Windows-Kernel-Process** provider (`{22fb2cd6-0e7b-422b-a0c7-2fad1fd0e716}`) and delivers `EtwProcessEvent` messages through a standard `mpsc` channel, enabling the main service loop to reactively apply configuration rules the moment a process is created or terminated — without polling.
+The `event_trace` module implements a minimal ETW (Event Tracing for Windows) consumer for real-time process start/stop monitoring. It subscribes to the **Microsoft-Windows-Kernel-Process** provider (`{22fb2cd6-0e7b-422b-a0c7-2fad1fd0e716}`) and delivers `EtwProcessEvent` messages through a standard `mpsc` channel, enabling the main service loop to reactively apply configuration rules the moment a process is created or terminated - without polling.
+
+The reason ETW is used instead of polling is that kernel process-create/terminate notifications are pushed to the consumer in near real time (tens of milliseconds), whereas a polling loop has to wait an entire interval before noticing a new process and can entirely miss short-lived processes. ETW makes the service responsive and lets the main loop sleep (via `recv_timeout`) instead of waking every interval to re-enumerate the process table.
 
 ## Statics
 
@@ -13,14 +15,14 @@ The `event_trace` module implements a minimal ETW (Event Tracing for Windows) co
 
 | Name | Description |
 |------|-------------|
-| <a id="etw_event_callback"></a>`etw_event_callback` | `unsafe extern "system"` callback invoked by the OS for each ETW event record. Extracts the process ID from the first 4 bytes of `UserData`, maps Event ID 1 → start and Event ID 2 → stop, and sends an [EtwProcessEvent](EtwProcessEvent.md) through `ETW_SENDER`. Non-process events and null records are silently discarded. |
+| <a id="etw_event_callback"></a>`etw_event_callback` | `unsafe extern "system"` callback invoked by the OS for each ETW event record. Extracts the process ID from the first 4 bytes of `UserData`, maps Event ID 1 -> start and Event ID 2 -> stop, and sends an [EtwProcessEvent](EtwProcessEvent.md) through `ETW_SENDER`. Non-process events and null records are silently discarded. |
 
 ## Structs
 
 | Name | Description |
 |------|-------------|
 | [EtwProcessEvent](EtwProcessEvent.md) | Lightweight value representing a process start or stop event received from ETW. |
-| [EtwProcessMonitor](EtwProcessMonitor.md) | RAII handle that owns the ETW session lifecycle — creation, background processing, and teardown. |
+| [EtwProcessMonitor](EtwProcessMonitor.md) | RAII handle that owns the ETW session lifecycle - creation, background processing, and teardown. |
 
 ## Constants
 
@@ -39,4 +41,4 @@ The `event_trace` module implements a minimal ETW (Event Tracing for Windows) co
 | Microsoft-Windows-Kernel-Process provider | [Microsoft docs](https://learn.microsoft.com/en-us/windows/win32/etw/event-tracing-portal) |
 | EVENT_TRACE_PROPERTIES | [Microsoft docs](https://learn.microsoft.com/en-us/windows/win32/api/evntrace/ns-evntrace-event_trace_properties) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

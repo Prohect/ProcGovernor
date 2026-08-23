@@ -28,7 +28,7 @@ Any content that appeared after the opening `{` on the same line. For example, g
 
 ## Return value
 
-`Option<(Vec<String>, Option<String>, usize)>` — Returns `Some(...)` on success or `None` if the end of the file is reached without finding a closing `}`.
+`Option<(Vec<String>, Option<String>, usize)>` - Returns `Some(...)` on success or `None` if the end of the file is reached without finding a closing `}`.
 
 The tuple elements are:
 
@@ -50,9 +50,9 @@ The tuple elements are:
 
 ### Rule suffix extraction
 
-The text immediately following the closing `}` determines whether the group has an associated rule. The parser expects the format `}:priority:affinity:...`. The leading `:` is stripped, and the remaining text becomes the rule suffix returned in `.1`. This suffix is later split on `:` by [parse_and_insert_rules](parse_and_insert_rules.md) to create the actual config entries.
+The text immediately following the closing `}` determines whether the group has an associated rule. The parser expects the format `}:priority:job_affinity:affinity:...`. The leading `:` is stripped, and the remaining text becomes the rule suffix returned in `.1`. This suffix is later split on `:` by [parse_and_insert_rules](parse_and_insert_rules.md) to create the actual config entries.
 
-If no `:` follows the `}` (e.g., the closing brace is alone on a line), the caller in [read_config](read_config.md) treats this as an error — a group without a rule definition.
+If no `:` follows the `}` (e.g., the closing brace is alone on a line), the caller in [read_config](read_config.md) treats this as an error - a group without a rule definition.
 
 ### Comment handling
 
@@ -63,12 +63,12 @@ my_group {
     active_game.exe
     # disabled_game.exe
     another_game.exe
-}:normal:*ecore:0:0:none:none:0:1
+}:normal:0:*ecore:0:0:none:none:0:1
 ```
 
 ### Single-line vs. multi-line
 
-This function is called only for multi-line groups — cases where the opening `{` line does not also contain a closing `}`. Single-line groups (e.g., `group { a: b }:rule`) are handled inline by [read_config](read_config.md) without calling this function.
+This function is called only for multi-line groups - cases where the opening `{` line does not also contain a closing `}`. Single-line groups (e.g., `group { a: b }:rule`) are handled inline by [read_config](read_config.md) without calling this function.
 
 ### Error case
 
@@ -79,7 +79,7 @@ When the function returns `None`, the caller in [read_config](read_config.md) pu
 | | |
 |---|---|
 | **Module** | `src/config.rs` |
-| **Visibility** | Private (`fn`) — internal to the config module |
+| **Visibility** | Private (`fn`) - internal to the config module |
 | **Callers** | [read_config](read_config.md) (multi-line group parsing), [sort_and_group_config](sort_and_group_config.md) (auto-grouping reader) |
 | **Callees** | [collect_members](collect_members.md) |
 | **Privileges** | None |
@@ -94,4 +94,4 @@ When the function returns `None`, the caller in [read_config](read_config.md) pu
 | Main config reader | [read_config](read_config.md) |
 | Config result with error reporting | [ConfigResult](ConfigResult.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

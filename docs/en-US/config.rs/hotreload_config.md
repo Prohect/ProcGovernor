@@ -54,7 +54,7 @@ The function uses a two-step guard:
 1. Query `std::fs::metadata` for the config file path. If the metadata call fails (e.g., file deleted, permission denied), no action is taken and the previous configuration remains active.
 2. Compare `metadata.modified()` against `*last_config_mod_time`. If the timestamps are equal, the file has not changed and the function returns immediately. If they differ (including the initial case where `last_config_mod_time` is `None`), a reload is initiated.
 
-This means the function is safe to call on every polling iteration with negligible overhead — it only performs a single `metadata()` syscall when the file has not changed.
+This means the function is safe to call on every polling iteration with negligible overhead - it only performs a single `metadata()` syscall when the file has not changed.
 
 ### Reload procedure
 
@@ -69,7 +69,7 @@ When a modification is detected:
 
 ### State reset on successful reload
 
-Clearing `process_level_applied` forces the main polling loop to re-apply process-level settings (priority, affinity, CPU sets, IO priority, memory priority) to all currently running processes, even those that were already configured under the old rules. This ensures that rule changes (e.g., a process moved from P-cores to E-cores) take effect without requiring the process to be restarted.
+Clearing `process_level_applied` forces the main polling loop to re-apply process-level settings (priority, job-object affinity, CPU affinity, CPU sets, IO priority, memory priority) to all currently running processes, even those that were already configured under the old rules. This ensures that rule changes (e.g., a process moved from P-cores to E-cores) take effect without requiring the process to be restarted.
 
 Setting `full_process_level_match` to `true` tells the main loop to perform a full scan of all running processes rather than only newly discovered ones.
 
@@ -103,4 +103,4 @@ The function follows a fail-safe pattern: a malformed config file never disrupts
 | Prime thread scheduler | [PrimeThreadScheduler](../scheduler.rs/PrimeThreadScheduler.md) |
 | CLI arguments | [CliArgs](../cli.rs/CliArgs.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

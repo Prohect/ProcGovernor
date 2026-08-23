@@ -4,7 +4,7 @@ Sets the memory priority of a process to the value specified in the configuratio
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L491-498
+```ProcGovernor/src/apply.rs#L523-529
 pub fn apply_memory_priority(
     pid: u32,
     config: &ProcessLevelConfig,
@@ -64,7 +64,7 @@ Memory priority controls how aggressively the Memory Manager trims and repurpose
 | Low | 2 | Pages are trimmed before Normal but after VeryLow. |
 | MediumLow | 3 | Intermediate priority. |
 | Medium | 4 | Intermediate priority. |
-| Normal | 5 | Default priority — pages are the last to be trimmed. |
+| Normal | 5 | Default priority - pages are the last to be trimmed. |
 
 ### MemoryPriorityInformation wrapper
 
@@ -100,4 +100,4 @@ Errors are reported through [log_error_if_new](log_error_if_new.md), which dedup
 | [apply_priority](apply_priority.md) | Companion function that sets process (CPU scheduling) priority |
 | [ProcessHandle](../winapi.rs/ProcessHandle.md) | Handle wrapper providing read/write access to a process |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

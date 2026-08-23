@@ -57,7 +57,7 @@ The function performs two validation checks:
 
 ### Overwriting behavior
 
-If the same alias name is defined multiple times in the config file, each subsequent definition silently overwrites the previous one. No warning is emitted for redefinition — only the final value is retained in `cpu_aliases`. Rule lines that reference the alias will use whatever value was current at their line position (since aliases are parsed before rules in sequential order).
+If the same alias name is defined multiple times in the config file, each subsequent definition silently overwrites the previous one. No warning is emitted for redefinition - only the final value is retained in `cpu_aliases`. Rule lines that reference the alias will use whatever value was current at their line position (since aliases are parsed before rules in sequential order).
 
 ### Config syntax example
 
@@ -93,4 +93,4 @@ Once defined, aliases are consumed by [resolve_cpu_spec](resolve_cpu_spec.md) wh
 | Config file reader | [read_config](read_config.md) |
 | Aggregate result | [ConfigResult](ConfigResult.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

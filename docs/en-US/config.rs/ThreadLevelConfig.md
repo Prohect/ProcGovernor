@@ -56,18 +56,18 @@ The `ideal_processor_rules` field operates independently from prime scheduling. 
 
 ### Config field format
 
-Thread-level settings are parsed from fields 4 (prime), and 7 (ideal processor) of a config rule line:
+Thread-level settings are parsed from fields 5 (prime), and 8 (ideal processor) of a config rule line:
 
 ```
-process.exe:priority:affinity:cpuset:prime_spec:io:memory:ideal_spec:grade
-                                      ^field4                ^field7
+process.exe:priority:job_affinity:affinity:cpuset:prime_spec:io:memory:ideal_spec:grade
+                                                  ^field5              ^field8
 ```
 
 The prime spec supports several forms:
-- `*alias` — pin prime threads to alias CPUs
-- `?8x*alias` — track top 8, pin to alias
-- `??16` — track top 16, no pinning
-- `*p@engine.dll;render.dll*e@audio.dll` — prefix-based routing with per-prefix CPU sets
+- `*alias` - pin prime threads to alias CPUs
+- `?8x*alias` - track top 8, pin to alias
+- `??16` - track top 16, no pinning
+- `*p@engine.dll;render.dll*e@audio.dll` - prefix-based routing with per-prefix CPU sets
 
 ### Storage structure
 
@@ -96,4 +96,4 @@ The prime spec supports several forms:
 | Rule parser | [parse_and_insert_rules](parse_and_insert_rules.md) |
 | Config file reader | [read_config](read_config.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

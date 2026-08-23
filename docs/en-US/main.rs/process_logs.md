@@ -39,18 +39,22 @@ This function does not return a value. Output is written to the file specified b
 
 The function implements a multi-stage pipeline:
 
-1. **Log scanning** — Iterates all files in `logs_path` whose names end with `.find.log`. For each file, it parses lines looking for the pattern `"find <process_name>"` and extracts process names ending in `.exe`. All names are lowercased and collected into a `HashSet` for deduplication.
+1. **Log scanning** - Iterates all files in `logs_path` whose names end with `.find.log`. For each file, it parses lines looking for the pattern `"find <process_name>"` and extracts process names ending in `.exe`. All names are lowercased and collected into a `HashSet` for deduplication.
 
-2. **Filtering** — Removes any process name that appears in any grade of `configs.process_level_configs` or `configs.thread_level_configs`, as well as any name present in the `blacklist`.
+2. **Filtering** - Removes any process name that appears in any grade of `configs.process_level_configs` or `configs.thread_level_configs`, as well as any name present in the `blacklist`.
 
-3. **Executable location** — For each remaining process name, invokes the Everything command-line interface (`es.exe`) with `-utf8-bom -r ^<escaped_name>$` to perform a regex search for the exact filename. The `.` characters in the process name are escaped to `\.` for correct regex matching.
+3. **Executable location** - For each remaining process name, invokes the Everything command-line interface (`es.exe`) with `-utf8-bom -r ^<escaped_name>$` to perform a regex search for the exact filename. The `.` characters in the process name are escaped to `\.` for correct regex matching.
 
-4. **Encoding handling** — Detects the console output code page via `GetConsoleOutputCP` and selects the appropriate encoding (GBK for code page 936, otherwise `windows-<codepage>`). The `es.exe` output is decoded from this encoding. A UTF-8 BOM prefix (`0xEF 0xBB 0xBF`) is stripped if present.
+4. **Encoding handling** - Detects the console output code page via `GetConsoleOutputCP` and selects the appropriate encoding (GBK for code page 936, otherwise `windows-<codepage>`). The `es.exe` output is decoded from this encoding. A UTF-8 BOM prefix (`0xEF 0xBB 0xBF`) is stripped if present.
 
-5. **Output formatting** — Each process is written as a block:
+5. **Output formatting** - Each process is written as a block:
    - `Process: <name>` header
    - `Found:` section with indented paths, or `Not found, result empty` / `Not found, es failed`
    - `---` separator
+
+### Reachability across config formats
+
+It is called from [main](main.md) after the config load path has settled - the `configs` argument may come from either the v2 `read_config` path or the v3 `engine3::load` translation. Whichever format is active, the post-processing only needs the parsed process/thread name sets to filter already-managed names, so `-processlogs` behaves identically for v2 and v3 configs.
 
 ### Side effects
 
@@ -80,4 +84,4 @@ The function handles the mismatch between `es.exe` output encoding and Rust's UT
 | Entry point and mode dispatch | [main](main.md) |
 | Logging infrastructure | [logging.rs](../logging.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

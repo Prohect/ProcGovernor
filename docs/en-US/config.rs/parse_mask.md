@@ -16,7 +16,7 @@ A CPU specification string in any format accepted by [parse_cpu_spec](parse_cpu_
 
 ## Return value
 
-`usize` — A bitmask where bit *N* is set if CPU index *N* was present in the parsed specification. Returns `0` when the input is empty, `"0"`, or unparseable.
+`usize` - A bitmask where bit *N* is set if CPU index *N* was present in the parsed specification. Returns `0` when the input is empty, `"0"`, or unparseable.
 
 ## Remarks
 
@@ -36,7 +36,7 @@ This function is a two-step pipeline:
 
 ### 64-core limitation
 
-Because [cpu_indices_to_mask](cpu_indices_to_mask.md) silently drops indices ≥ 64, any CPU indices beyond processor 63 in the parsed spec will not be represented in the returned bitmask. For systems with more than 64 logical processors, prefer working with the CPU index list from [parse_cpu_spec](parse_cpu_spec.md) directly.
+Because [cpu_indices_to_mask](cpu_indices_to_mask.md) silently drops indices >= 64, any CPU indices beyond processor 63 in the parsed spec will not be represented in the returned bitmask. For systems with more than 64 logical processors, prefer working with the CPU index list from [parse_cpu_spec](parse_cpu_spec.md) directly.
 
 ### Dead code allowance
 
@@ -62,4 +62,4 @@ The function is annotated with `#[allow(dead_code)]`, indicating it may not have
 | Mask-to-index conversion | [mask_to_cpu_indices](mask_to_cpu_indices.md) |
 | Display formatting | [format_cpu_indices](format_cpu_indices.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

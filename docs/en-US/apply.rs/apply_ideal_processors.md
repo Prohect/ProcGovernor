@@ -4,7 +4,7 @@ Assigns ideal processor hints to threads based on configurable [`IdealProcessorR
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L1048-1057
+```ProcGovernor/src/apply.rs#L1083-1090
 pub fn apply_ideal_processors<'a>(
     pid: u32,
     config: &ThreadLevelConfig,
@@ -36,15 +36,15 @@ This function does not return a value. All results are recorded in `apply_config
 
 For each [`IdealProcessorRule`](../config.rs/IdealProcessorRule.md) in `config.ideal_processor_rules`:
 
-1. **Module matching** — Every thread whose start-address module matches one of the rule's `prefixes` (case-insensitive) is considered a candidate. If `prefixes` is empty, all threads are candidates.
+1. **Module matching** - Every thread whose start-address module matches one of the rule's `prefixes` (case-insensitive) is considered a candidate. If `prefixes` is empty, all threads are candidates.
 
-2. **Selection with hysteresis** — Candidates are fed to [`PrimeThreadScheduler::select_top_threads_with_hysteresis`](../scheduler.rs/PrimeThreadScheduler.md) with a slot count equal to `rule.cpus.len()`. The `is_currently_assigned` predicate checks `thread_stats.ideal_processor.is_assigned`, which stabilises thread selection across polling intervals.
+2. **Selection with hysteresis** - Candidates are fed to [`PrimeThreadScheduler::select_top_threads_with_hysteresis`](../scheduler.rs/PrimeThreadScheduler.md) with a slot count equal to `rule.cpus.len()`. The `is_currently_assigned` predicate checks `thread_stats.ideal_processor.is_assigned`, which stabilises thread selection across polling intervals.
 
-3. **Preserve existing assignments** — Threads that were already assigned an ideal CPU from a previous iteration keep their CPU slot if still selected. Their CPU is added to a `claimed` set to avoid double-allocation.
+3. **Preserve existing assignments** - Threads that were already assigned an ideal CPU from a previous iteration keep their CPU slot if still selected. Their CPU is added to a `claimed` set to avoid double-allocation.
 
-4. **New assignments** — Newly selected threads that are not yet assigned receive a CPU from the free pool (rule CPUs not in `claimed`) via round-robin. The API `SetThreadIdealProcessorEx` is called with processor group 0 and the target CPU number.
+4. **New assignments** - Newly selected threads that are not yet assigned receive a CPU from the free pool (rule CPUs not in `claimed`) via round-robin. The API `SetThreadIdealProcessorEx` is called with processor group 0 and the target CPU number.
 
-5. **Restoration** — Threads that were previously assigned but are no longer selected have their ideal processor restored to the value captured before the first assignment (`previous_group`, `previous_number`). The `is_assigned` flag is cleared.
+5. **Restoration** - Threads that were previously assigned but are no longer selected have their ideal processor restored to the value captured before the first assignment (`previous_group`, `previous_number`). The `is_assigned` flag is cleared.
 
 ### Ideal processor state tracking
 
@@ -93,4 +93,4 @@ Errors from `GetThreadIdealProcessorEx` and `SetThreadIdealProcessorEx` are repo
 | Thread stats snapshot | [update_thread_stats](update_thread_stats.md) |
 | Module overview | [apply.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

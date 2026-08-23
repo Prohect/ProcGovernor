@@ -20,7 +20,7 @@ The raw command-line arguments, typically obtained from `std::env::args()`. Elem
 
 ## Return value
 
-`Result<()>` — Always returns `Ok(())`. The `Result` wrapper is retained for API consistency with other initialization functions that may fail.
+`Result<()>` - Always returns `Ok(())`. The `Result` wrapper is retained for API consistency with other initialization functions that may fail.
 
 ## Remarks
 
@@ -44,7 +44,8 @@ If parsing a numeric value fails, the default for that field is used (via `unwra
 
 ### Side effects
 
-- **`-console`** and **`-validate`**: In addition to setting their respective `CliArgs` fields, these switches set the global `USE_CONSOLE` flag to `true` via `get_use_console!()`, redirecting log output to stdout for the remainder of the process lifetime.
+- **`-console`, `-validate`, and `-topology`**: In addition to setting their respective `CliArgs` fields, these switches set the global `USE_CONSOLE` flag to `true` via `get_use_console!()`, redirecting log output to stdout for the remainder of the process lifetime. `-topology` does so because its report is the entire output of that mode.
+- **`-topology`**: The pure info tool must run before config load, elevation, and privilege acquisition in `main`, so setting console output here ensures the report is visible even though it hands off before those phases run.
 
 ### Unrecognized arguments
 
@@ -59,19 +60,21 @@ Unrecognized switches are silently ignored (matched by the `_ => {}` arm). No wa
 | `-console` | Global `USE_CONSOLE` | Not stored in `CliArgs` |
 | `-noUAC`, `-nouac` | `no_uac = true` | |
 | `-convert` | `convert_mode = true` | |
+| `-migrate` | `migrate_mode = true` | |
 | `-autogroup` | `autogroup_mode = true` | |
 | `-find` | `find_mode = true` | |
 | `-validate` | `validate_mode = true` | Also sets `USE_CONSOLE` |
 | `-processlogs` | `process_logs_mode = true` | |
+| `-topology` | `topology_mode = true` | Also sets `USE_CONSOLE` |
 | `-dryrun`, `-dry-run`, `--dry-run` | `dry_run = true` | |
 | `-interval <ms>` | `interval_ms` | Clamped to `[16, 86_400_000]` |
 | `-loop <count>` | `loop_count = Some(n)` | Minimum 1 |
 | `-resolution <t>` | `time_resolution` | |
 | `-logloop` | `log_loop = true` | |
 | `-config <file>` | `config_file_name` | |
-| `-blacklist <file>` | `blacklist_file_name = Some(…)` | |
-| `-in <file>` | `in_file_name = Some(…)` | |
-| `-out <file>` | `out_file_name = Some(…)` | |
+| `-blacklist <file>` | `blacklist_file_name = Some(...)` | |
+| `-in <file>` | `in_file_name = Some(...)` | |
+| `-out <file>` | `out_file_name = Some(...)` | |
 | `-skip_log_before_elevation` | `skip_log_before_elevation = true` | |
 | `-noDebugPriv`, `-nodebugpriv` | `no_debug_priv = true` | |
 | `-noIncBasePriority`, `-noincbasepriority` | `no_inc_base_priority = true` | |
@@ -98,4 +101,4 @@ Unrecognized switches are silently ignored (matched by the `_ => {}` arm). No wa
 | Full help output | [print_help_all](print_help_all.md) |
 | Logging system | [logging.rs](../logging.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

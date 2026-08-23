@@ -5,7 +5,7 @@ Converts a Windows FILETIME value (100-nanosecond intervals since January 1, 160
 ## Syntax
 
 ```rust
-fn format_filetime(time: i64) -> String
+pub(crate) fn format_filetime(time: i64) -> String
 ```
 
 ## Parameters
@@ -16,7 +16,7 @@ fn format_filetime(time: i64) -> String
 
 ## Return value
 
-`String` — A formatted local date-time string in the pattern `"YYYY-MM-DD HH:MM:SS.mmm"` (e.g., `"2025-01-15 14:32:07.123"`). If the timestamp cannot be converted to a valid `DateTime`, the raw `i64` value is returned as its decimal string representation.
+`String` - A formatted local date-time string in the pattern `"YYYY-MM-DD HH:MM:SS.mmm"` (e.g., `"2025-01-15 14:32:07.123"`). If the timestamp cannot be converted to a valid `DateTime`, the raw `i64` value is returned as its decimal string representation.
 
 ## Remarks
 
@@ -29,7 +29,7 @@ fn format_filetime(time: i64) -> String
 
 ### Fallback behavior
 
-If `DateTime::from_timestamp` returns `None` (e.g., the input value is negative or represents a date outside the representable range), the function falls back to returning `time.to_string()` — the raw 100ns tick count as a plain decimal number.
+If `DateTime::from_timestamp` returns `None` (e.g., the input value is negative or represents a date outside the representable range), the function falls back to returning `time.to_string()` - the raw 100ns tick count as a plain decimal number.
 
 ### Example conversions
 
@@ -42,6 +42,10 @@ If `DateTime::from_timestamp` returns `None` (e.g., the input value is negative 
 ### Relationship to format_100ns
 
 While [format_100ns](format_100ns.md) formats *durations* (elapsed 100ns intervals) as `"seconds.milliseconds s"`, `format_filetime` formats *absolute timestamps* (100ns intervals since 1601) as calendar date-time strings. Both operate on `i64` values in the same 100ns unit but serve different semantic purposes.
+
+### Visibility (WHY pub(crate))
+
+The function is `pub(crate)` (crate-visible, not part of the public API). It is called from [PrimeThreadScheduler::drop_process_by_pid](PrimeThreadScheduler.md) to format `CreateTime` in the top-threads report, and is also reused by the v3 `engine3` module, which ports the v2 `track=N` exit report format verbatim. See [engine3 mod](../engine3/mod.rs/README.md).
 
 ## Requirements
 
@@ -61,4 +65,4 @@ While [format_100ns](format_100ns.md) formats *durations* (elapsed 100ns interva
 | Scheduler drop logic | [PrimeThreadScheduler](PrimeThreadScheduler.md) |
 | Thread statistics | [ThreadStats](ThreadStats.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

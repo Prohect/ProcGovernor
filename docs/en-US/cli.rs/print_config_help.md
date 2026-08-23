@@ -1,6 +1,6 @@
 # print_config_help function (cli.rs)
 
-Prints the configuration file format documentation to the active output (console or log file). This function iterates over the lines returned by [get_config_help_lines](get_config_help_lines.md) and writes each one using the project's `log!` macro.
+Prints the v3 configuration file format documentation to the active output (console or log file). This function iterates over the lines returned by [get_config_help_lines](get_config_help_lines.md) and writes each one using the project's `log!` macro.
 
 ## Syntax
 
@@ -22,14 +22,17 @@ This function does not return a value.
 
 Unlike [print_help](print_help.md) and [print_help_all](print_help_all.md), this function does **not** set the console output flag (`get_use_console!()`) itself. When called as part of `print_help_all`, the flag is already set by the caller; when called standalone, the caller is responsible for ensuring the output destination is configured.
 
-The configuration help text covers:
+The configuration help text covers the **v3** format:
 
-- **Terminology** — P-core / E-core naming conventions for Intel hybrid CPUs.
-- **Config format** — Field-by-field breakdown of the colon-delimited rule syntax.
-- **CPU specification formats** — Ranges (`0-7`), individual CPUs (`0;4;8`), hex bitmasks (`0xFF`), and alias references (`*pcore`).
-- **Priority levels** — Valid values for process priority, IO priority, and memory priority.
-- **Ideal processor syntax** — Module-prefix matching rules with multi-segment support.
-- **Process groups** — Named and anonymous `{ }` group blocks.
+- **v3 marker** - The required `@version = 3` first line.
+- **Statements** - Directives, alias definitions, rules, groups, and line-wrapping syntax.
+- **CPU expressions** - `all` / `pcores` / `ecores` built-ins, ranges, indices, lists, hex masks, and `+` / `-` operators.
+- **Rule keys** - Process-level keys (`prio`, `job`, `aff`, `set`, `io`, `mem`, `every`, `track`) and the repeatable pool / ideal blocks.
+- **Notes** - Pool overlap and declaration-order claiming, HT behavior, and legacy v2 migration.
+
+### v2 vs v3 split
+
+This function always prints the **current v3** format via [get_config_help_lines](get_config_help_lines.md). The legacy v2 template is kept in [get_v2_config_help_lines](get_v2_config_help_lines.md) and is embedded only by `config::convert` - it is never printed through this function, so the `-helpall` output never documents a format the runtime no longer uses as its primary.
 
 ## Requirements
 
@@ -46,8 +49,9 @@ The configuration help text covers:
 |-------|------|
 | Module overview | [cli.rs](README.md) |
 | Help text source | [get_config_help_lines](get_config_help_lines.md) |
+| Legacy v2 help text | [get_v2_config_help_lines](get_v2_config_help_lines.md) |
 | Full help printer | [print_help_all](print_help_all.md) |
 | CLI help printer | [print_cli_help](print_cli_help.md) |
-| Config parser | [read_config](../config.rs/read_config.md) |
+| v3 config parser | [config3](../config3/mod.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

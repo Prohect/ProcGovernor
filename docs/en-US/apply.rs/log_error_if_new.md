@@ -4,7 +4,7 @@ Logs an error message only if the same error has not already been logged for the
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L71-80
+```ProcGovernor/src/apply.rs#L71-79
 fn log_error_if_new(
     pid: u32,
     tid: u32,
@@ -36,7 +36,7 @@ The [Operation](../logging.rs/Operation.md) enum variant identifying which Windo
 
 `error_code: u32`
 
-The Win32 error code or NTSTATUS value returned by the failed API call. Forms part of the uniqueness key — the same operation failing with a different error code is treated as a new, distinct error.
+The Win32 error code or NTSTATUS value returned by the failed API call. Forms part of the uniqueness key - the same operation failing with a different error code is treated as a new, distinct error.
 
 `apply_config_result: &mut ApplyConfigResult`
 
@@ -92,4 +92,4 @@ Every `apply_*` function in the module calls `log_error_if_new` after a failed W
 | [Operation](../logging.rs/Operation.md) | Enum of Windows API operation identifiers |
 | [is_new_error](../logging.rs/is_new_error.md) | Underlying deduplication logic |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -38,7 +38,7 @@ The map of currently defined CPU aliases, populated by earlier [parse_alias](par
 
 ## Return value
 
-`List<[u32; CONSUMER_CPUS]>` — A sorted list of CPU indices. Returns the alias's CPU list if the alias exists, an empty list if the alias is undefined, or the result of [parse_cpu_spec](parse_cpu_spec.md) for non-alias specs.
+`List<[u32; CONSUMER_CPUS]>` - A sorted list of CPU indices. Returns the alias's CPU list if the alias exists, an empty list if the alias is undefined, or the result of [parse_cpu_spec](parse_cpu_spec.md) for non-alias specs.
 
 ## Remarks
 
@@ -79,4 +79,4 @@ This function is module-private (`fn`, not `pub fn`). It is an internal helper u
 | Config reader | [read_config](read_config.md) |
 | Module overview | [config.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

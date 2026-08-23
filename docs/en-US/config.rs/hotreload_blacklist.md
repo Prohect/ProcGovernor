@@ -60,7 +60,7 @@ When a previously accessible blacklist file becomes inaccessible (e.g., deleted 
 
 ### Polling frequency
 
-This function is called once per main service polling iteration. The overhead is minimal — a single `metadata()` syscall per iteration when the file hasn't changed. No file I/O occurs unless the modification timestamp differs.
+This function is called once per main service polling iteration. The overhead is minimal - a single `metadata()` syscall per iteration when the file hasn't changed. No file I/O occurs unless the modification timestamp differs.
 
 ### Thread safety
 
@@ -70,7 +70,7 @@ This function is not thread-safe. It is designed to be called from the single-th
 
 | | |
 |---|---|
-| **Module** | [`src/config.rs`](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf/src/config.rs) |
+| **Module** | [`src/config.rs`](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0/src/config.rs) |
 | **Callers** | Main polling loop in `main.rs` |
 | **Callees** | [read_bleack_list](read_bleack_list.md), `std::fs::metadata` |
 | **Dependencies** | [CliArgs](../cli.rs/CliArgs.md) |
@@ -86,4 +86,4 @@ This function is not thread-safe. It is designed to be called from the single-th
 | CLI arguments struct | [CliArgs](../cli.rs/CliArgs.md) |
 | Main service loop | [main.rs](../main.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

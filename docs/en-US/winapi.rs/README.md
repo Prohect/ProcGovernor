@@ -17,18 +17,19 @@ The module links directly to `ntdll.dll` for undocumented NT APIs not exposed by
 
 | Name | Type | Description |
 |------|------|-------------|
-| `CPU_SET_INFORMATION` | `Lazy<Mutex<Vec<CpuSetData>>>` | Cached system CPU set topology obtained from `GetSystemCpuSetInformation`. Populated once on first access and reused for all CPU index ↔ CPU Set ID conversions. |
 | `MODULE_CACHE` | `Lazy<Mutex<HashMap<u32, Vec<(usize, usize, String)>>>>` | Per-PID cache of module base address ranges and names. Populated on first [resolve_address_to_module](resolve_address_to_module.md) call per process and cleared on process exit via [drop_module_cache](drop_module_cache.md). |
+
+> **Note on the CPU set cache:** The cached CPU set topology (internally a `Lazy<Mutex<Vec<CpuSetData>>>`) is no longer exposed as a documented static. WinApi now exposes the enumeration-order group/index mapping through [cpuset_group_and_indices](cpuset_group_and_indices.md), so callers get a `(group, logical_processor_index)` pair per flat logical index without touching the cache directly.
 
 ## Structs
 
 | Name | Description |
 |------|-------------|
-| [CpuSetData](CpuSetData.md) | Lightweight cache entry pairing a CPU Set ID with its logical processor index. |
-| [ProcessHandle](ProcessHandle.md) | RAII wrapper for up to four process HANDLEs at different access levels (read/write × limited/full). |
-| [ThreadHandle](ThreadHandle.md) | RAII wrapper for up to four thread HANDLEs at different access levels (read/write × limited/full). |
+| [CpuSetData](CpuSetData.md) | Lightweight cache entry pairing a CPU Set ID with its group and logical processor index. |
+| [ProcessHandle](ProcessHandle.md) | RAII wrapper for up to four process HANDLEs at different access levels (read/write x limited/full). |
+| [ThreadHandle](ThreadHandle.md) | RAII wrapper for up to four thread HANDLEs at different access levels (read/write x limited/full). |
 
-## Functions — Handle Management
+## Functions - Handle Management
 
 | Name | Description |
 |------|-------------|
@@ -36,17 +37,18 @@ The module links directly to `ntdll.dll` for undocumented NT APIs not exposed by
 | [get_thread_handle](get_thread_handle.md) | Opens a thread with multiple access levels, returning a [ThreadHandle](ThreadHandle.md). |
 | [try_open_thread](try_open_thread.md) | Lower-level helper that opens a single thread handle with a specified access right. |
 
-## Functions — CPU Set Conversions
+## Functions - CPU Set Conversions
 
 | Name | Description |
 |------|-------------|
-| [cpusetids_from_indices](cpusetids_from_indices.md) | Converts logical CPU indices (0, 1, 2…) to opaque Windows CPU Set IDs. |
+| [cpuset_group_and_indices](cpuset_group_and_indices.md) | Returns a `(group, logical_processor_index)` pair for every flat logical index. |
+| [cpusetids_from_indices](cpusetids_from_indices.md) | Converts logical CPU indices (0, 1, 2...) to opaque Windows CPU Set IDs. |
 | [cpusetids_from_mask](cpusetids_from_mask.md) | Converts an affinity bitmask to CPU Set IDs. |
 | [indices_from_cpusetids](indices_from_cpusetids.md) | Converts CPU Set IDs back to logical CPU indices. |
 | [mask_from_cpusetids](mask_from_cpusetids.md) | Converts CPU Set IDs to an affinity bitmask. |
 | [filter_indices_by_mask](filter_indices_by_mask.md) | Filters a list of CPU indices to only those present in an affinity mask. |
 
-## Functions — Privilege & Elevation
+## Functions - Privilege & Elevation
 
 | Name | Description |
 |------|-------------|
@@ -55,7 +57,7 @@ The module links directly to `ntdll.dll` for undocumented NT APIs not exposed by
 | [enable_debug_privilege](enable_debug_privilege.md) | Enables `SeDebugPrivilege` on the current process token. |
 | [enable_inc_base_priority_privilege](enable_inc_base_priority_privilege.md) | Enables `SeIncreaseBasePriorityPrivilege` on the current process token. |
 
-## Functions — Process & Thread Inspection
+## Functions - Process & Thread Inspection
 
 | Name | Description |
 |------|-------------|
@@ -64,7 +66,7 @@ The module links directly to `ntdll.dll` for undocumented NT APIs not exposed by
 | [set_thread_ideal_processor_ex](set_thread_ideal_processor_ex.md) | Wrapper for `SetThreadIdealProcessorEx`, setting the ideal processor hint. |
 | [get_thread_ideal_processor_ex](get_thread_ideal_processor_ex.md) | Wrapper for `GetThreadIdealProcessorEx`, querying the current ideal processor. |
 
-## Functions — Module Resolution
+## Functions - Module Resolution
 
 | Name | Description |
 |------|-------------|
@@ -72,7 +74,7 @@ The module links directly to `ntdll.dll` for undocumented NT APIs not exposed by
 | [drop_module_cache](drop_module_cache.md) | Removes cached module data for a specific PID. |
 | [enumerate_process_modules](enumerate_process_modules.md) | Lists all modules in a process with base address, size, and name. |
 
-## Functions — System Utilities
+## Functions - System Utilities
 
 | Name | Description |
 |------|-------------|
@@ -91,4 +93,4 @@ The module links directly to `ntdll.dll` for undocumented NT APIs not exposed by
 | Error code formatting | [error_codes.rs](../error_codes.rs/README.md) |
 | Logging and error deduplication | [logging.rs](../logging.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

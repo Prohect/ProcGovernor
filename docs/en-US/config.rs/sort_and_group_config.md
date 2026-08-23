@@ -46,7 +46,7 @@ Groups are formatted in one of two styles depending on length:
 
 - **Inline style** (when the full line is under 128 characters):
   ```
-  grp_0 { proc1.exe: proc2.exe: proc3.exe }:normal:*ecore:0:0:low:none:0:1
+  grp_0 { proc1.exe: proc2.exe: proc3.exe }:normal:0:*ecore:0:0:low:none:0:1
   ```
 
 - **Multi-line style** (when the inline representation exceeds 128 characters):
@@ -54,7 +54,7 @@ Groups are formatted in one of two styles depending on length:
   grp_1 {
       proc1.exe: proc2.exe: proc3.exe
       proc4.exe: proc5.exe
-  }:normal:*pcore:0:0:none:none:0:1
+  }:normal:0:*pcore:0:0:none:none:0:1
   ```
 
   In multi-line mode, members are packed into lines up to 128 characters wide with 4-space indentation (`const INDENT: &str = "    "`). Members within a line are colon-separated.
@@ -73,14 +73,14 @@ Unique rule strings are emitted in the order they are first encountered in the i
 ProcGovernor.exe -autogroup -in config.txt -out config_grouped.txt
 ```
 
-This is a one-shot transformation tool — the output file is not automatically used by the service. The user should review the output and replace the original config file manually.
+This is a one-shot transformation tool - the output file is not automatically used by the service. The user should review the output and replace the original config file manually.
 
 ### Logging
 
 Upon completion, the function logs a summary:
 
 ```
-Auto-grouped: 42 total process rules → 10 individual + 32 processes merged into 8 groups
+Auto-grouped: 42 total process rules -> 10 individual + 32 processes merged into 8 groups
 Written to config_grouped.txt
 ```
 
@@ -93,13 +93,13 @@ Written to config_grouped.txt
 
 ### Interaction with config parser
 
-The function reuses [collect_members](collect_members.md) and [collect_group_block](collect_group_block.md) to parse the input, ensuring consistent treatment of group syntax and member names. It does **not** call [parse_and_insert_rules](parse_and_insert_rules.md) or validate rule fields — the output preserves rule strings exactly as they appear in the input.
+The function reuses [collect_members](collect_members.md) and [collect_group_block](collect_group_block.md) to parse the input, ensuring consistent treatment of group syntax and member names. It does **not** call [parse_and_insert_rules](parse_and_insert_rules.md) or validate rule fields - the output preserves rule strings exactly as they appear in the input.
 
 ## Requirements
 
 | | |
 |---|---|
-| **Module** | [`src/config.rs`](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf/src/config.rs) |
+| **Module** | [`src/config.rs`](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0/src/config.rs) |
 | **Callers** | CLI dispatch in `main.rs` (invoked by `-autogroup` flag) |
 | **Callees** | [collect_members](collect_members.md), [collect_group_block](collect_group_block.md), `std::fs::read_to_string`, `std::fs::File::create`, `std::io::Write` |
 | **Dependencies** | [HashMap](../collections.rs/README.md) |
@@ -116,4 +116,4 @@ The function reuses [collect_members](collect_members.md) and [collect_group_blo
 | Config file reader | [read_config](read_config.md) |
 | CLI arguments | [CliArgs](../cli.rs/CliArgs.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -16,7 +16,7 @@ The process identifier of the target process. Right-padded to 5 characters in th
 
 `name: &String`
 
-The process name from the configuration rule that matched this process (e.g., `"game.exe"`). Used as the middle segment of the log line prefix.
+The process name from the configuration rule that matched this process (e.g., `"game.exe"`). Used as the middle segment of the log line prefix. For the engine3 dispatch path the caller passes the live process name via `name.to_string()`.
 
 `result: ApplyConfigResult`
 
@@ -59,7 +59,7 @@ This alignment ensures that all changes for a single process appear as a visuall
 | | |
 |---|---|
 | **Module** | `src/main.rs` |
-| **Callers** | [apply_config](apply_config.md), thread-level-only apply path in [main](main.md) |
+| **Callers** | [apply_config](apply_config.md), v2 thread-level-only apply path in [main](main.md), v3 engine3 thread-level path in [main](main.md) |
 | **Callees** | `log_to_find`, `log_message`, `log_pure_message` |
 | **Win32 API** | None |
 | **Privileges** | None |
@@ -70,6 +70,7 @@ This alignment ensures that all changes for a single process appear as a visuall
 |-------|------|
 | Result accumulator | [ApplyConfigResult](../apply.rs/ApplyConfigResult.md) |
 | Combined apply entry point | [apply_config](apply_config.md) |
+| v3 rule apply | [engine3::apply_rule](../engine3/mod.rs/apply_rule.md) |
 | Logging infrastructure | [logging.rs](../logging.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

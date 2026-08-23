@@ -20,7 +20,7 @@ This function does not return a value.
 
 The function unconditionally sets the global `use_console` flag to `true` before printing, ensuring that help output is directed to the console rather than a log file. This is necessary because the service normally logs to files, but help text must be visible to the interactive user.
 
-The help text is emitted via the `log!` macro as a single multi-line raw string literal.
+The help text is emitted via the `log!` macro as a single multi-line raw string literal. The executable name in the usage line is `ProcGovernor.exe` (it was renamed from `AffinityServiceRust.exe` when the project was renamed).
 
 ### Sections displayed
 
@@ -28,7 +28,9 @@ The help text is emitted via the `log!` macro as a single multi-line raw string 
 |---------|---------|
 | **Header** | One-line description of the service's purpose |
 | **Common Options** | `-help`, `-helpall`, `-console`, `-config`, `-find`, `-interval`, `-noUAC`, `-resolution` |
-| **Modes** | `-validate`, `-processlogs`, `-dryrun`, `-convert`, `-autogroup` |
+| **Modes** | `-validate`, `-topology`, `-processlogs`, `-dryrun`, `-convert`, `-migrate`, `-autogroup` |
+
+The `-topology` and `-migrate` entries were added with the v3 engine integration: `-topology` is the pure info tool that prints the detected CPU topology and evaluated v3 built-ins before any config load, and `-migrate` translates a v2 config into the v3 syntax.
 
 ### Relationship to other help functions
 
@@ -39,7 +41,7 @@ The help text is emitted via the `log!` macro as a single multi-line raw string 
 
 ### Console flag side effect
 
-Because `print_help` forces `use_console = true`, any subsequent logging in the same process invocation will also go to the console. This is intentional — when the user asks for help, they are running interactively and do not expect log file output.
+Because `print_help` forces `use_console = true`, any subsequent logging in the same process invocation will also go to the console. This is intentional - when the user asks for help, they are running interactively and do not expect log file output.
 
 ## Requirements
 
@@ -62,4 +64,4 @@ Because `print_help` forces `use_console = true`, any subsequent logging in the 
 | CLI arguments struct | [CliArgs](CliArgs.md) |
 | Module overview | [cli.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

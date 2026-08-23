@@ -1,6 +1,6 @@
 # parse_cpu_spec function (config.rs)
 
-Parses a CPU specification string into a sorted list of CPU indices. This is the central CPU-set parser used throughout the configuration system — every CPU alias definition, affinity field, CPU set field, and prime thread field ultimately passes through this function.
+Parses a CPU specification string into a sorted list of CPU indices. This is the central CPU-set parser used throughout the configuration system - every CPU alias definition, affinity field, CPU set field, and prime thread field ultimately passes through this function.
 
 ## Syntax
 
@@ -17,14 +17,14 @@ A string describing a set of logical processor indices. The following formats ar
 | Format | Example | Result |
 |--------|---------|--------|
 | Empty or `"0"` | `""`, `"0"` | Empty list (no CPUs / no change) |
-| Hex bitmask | `"0xFF"`, `"0x15"` | CPU indices derived from set bits (legacy, ≤64 cores) |
+| Hex bitmask | `"0xFF"`, `"0x15"` | CPU indices derived from set bits (legacy, <=64 cores) |
 | Inclusive range | `"0-7"` | `[0, 1, 2, 3, 4, 5, 6, 7]` |
 | Semicolon-separated individuals | `"0;4;8"` | `[0, 4, 8]` |
 | Mixed ranges and individuals | `"0-3;8;12-15"` | `[0, 1, 2, 3, 8, 12, 13, 14, 15]` |
 
 ## Return value
 
-`List<[u32; CONSUMER_CPUS]>` — A sorted, deduplicated [SmallVec](../collections.rs/README.md)-backed list of `u32` CPU indices. Returns an empty list when the input is empty, `"0"`, or unparseable.
+`List<[u32; CONSUMER_CPUS]>` - A sorted, deduplicated [SmallVec](../collections.rs/README.md)-backed list of `u32` CPU indices. Returns an empty list when the input is empty, `"0"`, or unparseable.
 
 ## Remarks
 
@@ -48,7 +48,7 @@ A string describing a set of logical processor indices. The following formats ar
 
 ### Stack allocation
 
-The return type `List<[u32; CONSUMER_CPUS]>` is a `SmallVec` that stores up to `CONSUMER_CPUS` (32) CPU indices inline on the stack. Typical consumer systems (≤32 cores) never heap-allocate.
+The return type `List<[u32; CONSUMER_CPUS]>` is a `SmallVec` that stores up to `CONSUMER_CPUS` (32) CPU indices inline on the stack. Typical consumer systems (<=32 cores) never heap-allocate.
 
 ## Requirements
 
@@ -70,4 +70,4 @@ The return type `List<[u32; CONSUMER_CPUS]>` is a `SmallVec` that stores up to `
 | Alias resolution wrapper | [resolve_cpu_spec](resolve_cpu_spec.md) |
 | Collection types | [List / CONSUMER_CPUS](../collections.rs/README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -25,7 +25,7 @@ pub struct IdealProcessorRule {
 
 ### Ideal processor vs. affinity
 
-An ideal processor hint is a *soft preference* — the Windows scheduler favours the hinted core but may schedule the thread elsewhere under load. This contrasts with hard affinity, which restricts the thread to a strict set of CPUs. Ideal processor rules are therefore useful for guiding thread placement without introducing starvation risk.
+An ideal processor hint is a *soft preference* - the Windows scheduler favours the hinted core but may schedule the thread elsewhere under load. This contrasts with hard affinity, which restricts the thread to a strict set of CPUs. Ideal processor rules are therefore useful for guiding thread placement without introducing starvation risk.
 
 ### Thread matching
 
@@ -40,7 +40,7 @@ When multiple threads match the same rule, the service distributes ideal process
 ```
 *pcore = 0-7
 *ecore = 8-19
-game.exe:normal:0:0:0:none:none:*pcore@engine.dll;render.dll*ecore@audio.dll
+game.exe:normal:0:0:0:0:none:none:*pcore@engine.dll;render.dll*ecore@audio.dll
 ```
 
 This produces two `IdealProcessorRule` entries:
@@ -70,4 +70,4 @@ This produces two `IdealProcessorRule` entries:
 | CPU alias resolution | [parse_alias](parse_alias.md) |
 | Prime thread prefixes (related concept) | [PrimePrefix](PrimePrefix.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

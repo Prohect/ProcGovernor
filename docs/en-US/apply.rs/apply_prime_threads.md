@@ -4,7 +4,7 @@ Orchestrates prime thread scheduling for a process by identifying CPU-intensive 
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L708-718
+```ProcGovernor/src/apply.rs#L739-748
 pub fn apply_prime_threads<'a>(
     pid: u32,
     config: &ThreadLevelConfig,
@@ -61,13 +61,13 @@ This function does not return a value. Results are accumulated in `apply_config_
 
 The prime thread algorithm proceeds in four stages:
 
-1. **Candidate building** — Threads with nonzero cached cycle counts are collected and sorted by total CPU time delta (kernel + user time) in descending order. The candidate pool is sized at `max(prime_count × 4, cpu_count)` capped at the total thread count. Previously-pinned threads that have fallen out of the top candidates are re-added to ensure they can be properly demoted.
+1. **Candidate building** - Threads with nonzero cached cycle counts are collected and sorted by total CPU time delta (kernel + user time) in descending order. The candidate pool is sized at `max(prime_count x 4, cpu_count)` capped at the total thread count. Previously-pinned threads that have fallen out of the top candidates are re-added to ensure they can be properly demoted.
 
-2. **Selection** — [`apply_prime_threads_select`](apply_prime_threads_select.md) uses hysteresis-based selection via [`PrimeThreadScheduler::select_top_threads_with_hysteresis`](../scheduler.rs/PrimeThreadScheduler.md) to determine which threads qualify as prime. This prevents rapid flipping between prime and non-prime status.
+2. **Selection** - [`apply_prime_threads_select`](apply_prime_threads_select.md) uses hysteresis-based selection via [`PrimeThreadScheduler::select_top_threads_with_hysteresis`](../scheduler.rs/PrimeThreadScheduler.md) to determine which threads qualify as prime. This prevents rapid flipping between prime and non-prime status.
 
-3. **Promotion** — [`apply_prime_threads_promote`](apply_prime_threads_promote.md) pins newly selected prime threads to designated CPUs via `SetThreadSelectedCpuSets` and optionally boosts their thread priority.
+3. **Promotion** - [`apply_prime_threads_promote`](apply_prime_threads_promote.md) pins newly selected prime threads to designated CPUs via `SetThreadSelectedCpuSets` and optionally boosts their thread priority.
 
-4. **Demotion** — [`apply_prime_threads_demote`](apply_prime_threads_demote.md) removes CPU set pinning from threads that no longer qualify and restores their original thread priority.
+4. **Demotion** - [`apply_prime_threads_demote`](apply_prime_threads_demote.md) removes CPU set pinning from threads that no longer qualify and restores their original thread priority.
 
 ### Prerequisites
 
@@ -85,7 +85,7 @@ The function returns immediately if:
 
 ### Candidate pool sizing
 
-The candidate pool intentionally oversamples relative to the number of prime slots (`prime_count × 4`) to provide the hysteresis algorithm with sufficient context about thread activity levels. This ensures that demotion candidates are always visible.
+The candidate pool intentionally oversamples relative to the number of prime slots (`prime_count x 4`) to provide the hysteresis algorithm with sufficient context about thread activity levels. This ensures that demotion candidates are always visible.
 
 ## Requirements
 
@@ -112,4 +112,4 @@ The candidate pool intentionally oversamples relative to the number of prime slo
 | Result accumulator | [ApplyConfigResult](ApplyConfigResult.md) |
 | Module overview | [apply.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -21,13 +21,13 @@ A string inserted between the date stamp and the `.log` extension in the filenam
 
 ## Return value
 
-`PathBuf` — The fully constructed path to the log file, relative to the service's working directory. The path follows the pattern `logs/YYYYMMDD{suffix}.log` where `YYYYMMDD` is the current local date obtained from [LOCAL_TIME_BUFFER](README.md).
+`PathBuf` - The fully constructed path to the log file, relative to the service's working directory. The path follows the pattern `logs/YYYYMMDD{suffix}.log` where `YYYYMMDD` is the current local date obtained from [LOCAL_TIME_BUFFER](README.md).
 
 ## Remarks
 
 - The function reads the current date from the `LOCAL_TIME_BUFFER` static via the `get_local_time!()` macro, then immediately drops the lock before performing filesystem operations.
 - If the `logs/` directory does not exist, the function creates it (and any necessary parents) via `std::fs::create_dir_all`. Directory creation failures are silently ignored; the caller will encounter the error when attempting to open the file.
-- This function is **not** `pub` — it is module-private and called only during lazy initialization of the [LOG_FILE](README.md) and [FIND_LOG_FILE](README.md) statics.
+- This function is **not** `pub` - it is module-private and called only during lazy initialization of the [LOG_FILE](README.md) and [FIND_LOG_FILE](README.md) statics.
 - Because `LOG_FILE` and `FIND_LOG_FILE` are lazily initialized once per process lifetime, the log file date is determined at first use. The service does **not** rotate to a new file at midnight; a restart is required to begin writing to a new date's log file.
 
 ### Date format
@@ -52,4 +52,4 @@ The date portion uses zero-padded four-digit year, two-digit month, and two-digi
 | Main log output | [log_message](log_message.md) |
 | Find log output | [log_to_find](log_to_find.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -1,6 +1,6 @@
 # terminate_child_processes function (winapi.rs)
 
-Terminates all child processes spawned by the current process. Called during service startup to clean up orphaned child processes — particularly the PowerShell console host process left behind by the UAC elevation flow in [request_uac_elevation](request_uac_elevation.md).
+Terminates all child processes spawned by the current process. Called during service startup to clean up orphaned child processes - particularly the PowerShell console host process left behind by the UAC elevation flow in [request_uac_elevation](request_uac_elevation.md).
 
 ## Syntax
 
@@ -22,16 +22,16 @@ The function uses the Windows Tool Help library to enumerate all processes on th
 
 ### Algorithm
 
-1. **GetCurrentProcessId** — Obtains the PID of the current (service) process.
-2. **CreateToolhelp32Snapshot** — Creates a snapshot of all running processes (`TH32CS_SNAPPROCESS`). If the snapshot fails, the function returns silently.
-3. **Process32FirstW / Process32NextW** — Iterates through every process in the snapshot.
+1. **GetCurrentProcessId** - Obtains the PID of the current (service) process.
+2. **CreateToolhelp32Snapshot** - Creates a snapshot of all running processes (`TH32CS_SNAPPROCESS`). If the snapshot fails, the function returns silently.
+3. **Process32FirstW / Process32NextW** - Iterates through every process in the snapshot.
 4. For each process entry where `th32ParentProcessID == current_pid`:
    - Extracts the child process name from the null-terminated `szExeFile` field.
    - Opens the child process with `PROCESS_TERMINATE` access via `OpenProcess`.
    - Calls `TerminateProcess` with exit code `0`.
    - Closes the process handle via `CloseHandle`.
    - Logs success or failure for each step.
-5. **CloseHandle** — Closes the snapshot handle after iteration completes.
+5. **CloseHandle** - Closes the snapshot handle after iteration completes.
 
 ### Logging
 
@@ -50,7 +50,7 @@ When the service starts without administrator privileges, [request_uac_elevation
 ### Safety considerations
 
 - The function terminates **all** child processes indiscriminately. It does not filter by process name or purpose.
-- `TerminateProcess` is an immediate, non-graceful termination — the child process does not receive shutdown notifications or run cleanup handlers.
+- `TerminateProcess` is an immediate, non-graceful termination - the child process does not receive shutdown notifications or run cleanup handlers.
 - If no child processes exist, the function iterates the snapshot silently and returns without any action.
 - The snapshot handle is always closed before the function returns, even if iteration fails partway through.
 
@@ -73,4 +73,4 @@ When the service starts without administrator privileges, [request_uac_elevation
 | Admin check that triggers elevation | [is_running_as_admin](is_running_as_admin.md) |
 | Module enumeration (uses similar snapshot pattern) | [enumerate_process_modules](enumerate_process_modules.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

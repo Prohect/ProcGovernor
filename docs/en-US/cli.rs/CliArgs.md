@@ -11,10 +11,12 @@ pub struct CliArgs {
     pub help_mode: bool,
     pub help_all_mode: bool,
     pub convert_mode: bool,
+    pub migrate_mode: bool,
     pub autogroup_mode: bool,
     pub find_mode: bool,
     pub validate_mode: bool,
     pub process_logs_mode: bool,
+    pub topology_mode: bool,
     pub dry_run: bool,
     pub config_file_name: String,
     pub blacklist_file_name: Option<String>,
@@ -39,16 +41,18 @@ pub struct CliArgs {
 | `interval_ms` | `u32` | `5000` | Polling interval in milliseconds between apply cycles. Clamped to the range \[16, 86 400 000\] during parsing. |
 | `help_mode` | `bool` | `false` | When `true`, print basic usage help via [print_help](print_help.md) and exit. Triggered by `-help`, `--help`, `-?`, `/?`, or `?`. |
 | `help_all_mode` | `bool` | `false` | When `true`, print full help (CLI options + config format) via [print_help_all](print_help_all.md) and exit. Triggered by `-helpall` or `--helpall`. |
-| `convert_mode` | `bool` | `false` | Activates Process Lasso configuration converter mode. Requires `-in` and `-out` file arguments. |
+| `convert_mode` | `bool` | `false` | Activates Process Lasso configuration converter mode. Requires `-in` and `-out` file arguments. The converter still emits v2 positional rules, so `-convert` embeds `get_v2_config_help_lines()` in its output. |
+| `migrate_mode` | `bool` | `false` | Activates a v2-to-v3 config file migration. Requires `-in` and `-out` file arguments. Dispatched to [`config3::migrate`](../config3/migrate.rs/migrate.md); the v2 runtime is left untouched. |
 | `autogroup_mode` | `bool` | `false` | Activates auto-grouping of rules with identical settings into named group blocks. Requires `-in` and `-out` file arguments. |
 | `find_mode` | `bool` | `false` | Finds processes whose CPU affinity matches the system default (i.e., unmanaged processes). Optionally filtered by a `-blacklist` file. |
-| `validate_mode` | `bool` | `false` | Validates the config file for syntax errors and undefined aliases, then exits. Implicitly enables console output. |
+| `validate_mode` | `bool` | `false` | Validates the config file for syntax errors and undefined aliases, then exits. Implicitly enables console output. For a v3 config it routes to [`config3::validate_file`](../config3/mod.rs/validate_file.md). |
 | `process_logs_mode` | `bool` | `false` | Processes log files from `-find` mode to discover new processes and their executable paths. Uses `-config`, `-blacklist`, `-in` (logs directory), and `-out` (results file). |
+| `topology_mode` | `bool` | `false` | Prints the detected CPU topology and evaluated v3 built-ins (`pcores`/`ecores`/`all`), then exits. Implicitly enables console output because the report is the whole point of the mode. |
 | `dry_run` | `bool` | `false` | Simulates the apply cycle without calling any Windows APIs that modify process or thread state. Changes are logged as if they were applied. |
 | `config_file_name` | `String` | `"config.ini"` | Path to the configuration file. Overridden by the `-config <file>` argument. |
 | `blacklist_file_name` | `Option<String>` | `None` | Optional path to a blacklist file used by `-find` and `-processlogs` modes to exclude known processes. |
-| `in_file_name` | `Option<String>` | `None` | Input file path for `-convert` mode, or input logs directory for `-processlogs` mode. |
-| `out_file_name` | `Option<String>` | `None` | Output file path for `-convert`, `-autogroup`, and `-processlogs` modes. |
+| `in_file_name` | `Option<String>` | `None` | Input file path for `-convert`, `-migrate`, and `-autogroup` modes, or input logs directory for `-processlogs` mode. |
+| `out_file_name` | `Option<String>` | `None` | Output file path for `-convert`, `-migrate`, `-autogroup`, and `-processlogs` modes. |
 | `no_uac` | `bool` | `false` | Skips the automatic UAC elevation request at startup. Useful for debugging without administrator privileges. |
 | `loop_count` | `Option<u32>` | `None` | When set, limits the service to a finite number of polling iterations. Minimum value is 1. Primarily used for testing. When `None`, the service runs indefinitely. |
 | `time_resolution` | `u32` | `0` | Windows timer resolution in 100-nanosecond units (e.g., `5210` = 0.5210 ms). A value of `0` means do not modify the system timer resolution. |
@@ -77,7 +81,9 @@ A new `CliArgs` instance with default configuration.
 
 - The struct derives both `Debug` and `Default`. The manual `new()` constructor overrides two fields from the `Default` implementation; all other fields delegate to `..Default::default()`.
 - `CliArgs` is created once in `main` and passed by shared reference (`&CliArgs`) to the polling loop, configuration hot-reload, and apply functions. It is never mutated after [parse_args](parse_args.md) completes.
-- Boolean mode flags (`convert_mode`, `find_mode`, `validate_mode`, etc.) are mutually exclusive by convention but not enforced at the type level. If multiple modes are set, the first one checked in `main` takes precedence.
+- Boolean mode flags (`convert_mode`, `migrate_mode`, `find_mode`, `validate_mode`, `topology_mode`, etc.) are mutually exclusive by convention but not enforced at the type level. If multiple modes are set, the first one checked in `main` takes precedence.
+- File-path modes (`-convert`, `-migrate`, `-autogroup`) all share `in_file_name`/`out_file_name`; whichever mode is dispatched reads the same two slots.
+- For a v3 config file, `validate_mode` is consumed by the v3 path (`config3::validate_file`); for a v2 file it is consumed by the v2 `read_config` path. The field itself does not distinguish the format.
 
 ## Requirements
 
@@ -98,4 +104,4 @@ A new `CliArgs` instance with default configuration.
 | Full help output | [print_help_all](print_help_all.md) |
 | Configuration file types | [ConfigResult](../config.rs/ConfigResult.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

@@ -18,7 +18,7 @@ pub fn get_thread_handle(tid: u32, pid: u32, process_name: &str) -> Option<Threa
 
 ## Return value
 
-`Option<ThreadHandle>` — Returns `Some(ThreadHandle)` if the required `r_limited_handle` was successfully opened. Returns `None` if the minimum-required handle could not be obtained.
+`Option<ThreadHandle>` - Returns `Some(ThreadHandle)` if the required `r_limited_handle` was successfully opened. Returns `None` if the minimum-required handle could not be obtained.
 
 When `Some` is returned, the [ThreadHandle](ThreadHandle.md) contains:
 
@@ -33,9 +33,9 @@ When `Some` is returned, the [ThreadHandle](ThreadHandle.md) contains:
 
 The function follows a tiered handle-opening strategy:
 
-1. **Required handle** — `THREAD_QUERY_LIMITED_INFORMATION` is opened first via `OpenThread`. If this call fails or returns an invalid handle, the error is logged (once per unique pid/tid/operation/error combination via [is_new_error](../logging.rs/is_new_error.md)) and the function returns `None` immediately.
+1. **Required handle** - `THREAD_QUERY_LIMITED_INFORMATION` is opened first via `OpenThread`. If this call fails or returns an invalid handle, the error is logged (once per unique pid/tid/operation/error combination via [is_new_error](../logging.rs/is_new_error.md)) and the function returns `None` immediately.
 
-2. **Optional handles** — `THREAD_QUERY_INFORMATION`, `THREAD_SET_LIMITED_INFORMATION`, and `THREAD_SET_INFORMATION` are each attempted via [try_open_thread](try_open_thread.md). Failures for these handles are silently absorbed (error logging is commented out in the source), and the corresponding field is set to `HANDLE::default()` (an invalid handle). Callers must check `is_invalid()` before using these handles.
+2. **Optional handles** - `THREAD_QUERY_INFORMATION`, `THREAD_SET_LIMITED_INFORMATION`, and `THREAD_SET_INFORMATION` are each attempted via [try_open_thread](try_open_thread.md). Failures for these handles are silently absorbed (error logging is commented out in the source), and the corresponding field is set to `HANDLE::default()` (an invalid handle). Callers must check `is_invalid()` before using these handles.
 
 ### Error code mapping
 
@@ -80,4 +80,4 @@ When running without [SeDebugPrivilege](enable_debug_privilege.md), threads belo
 | Thread stats that cache handles | [ThreadStats](../scheduler.rs/ThreadStats.md) |
 | Module overview | [winapi.rs](README.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

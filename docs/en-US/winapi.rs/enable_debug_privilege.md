@@ -22,14 +22,14 @@ This function does not return a value. Success or failure is communicated via lo
 
 The function performs the following sequence of Win32 API calls to enable the privilege:
 
-1. **OpenProcessToken** — Opens the current process token (`GetCurrentProcess()`) with `TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY` access.
-2. **LookupPrivilegeValueW** — Resolves the `SE_DEBUG_NAME` string constant to a `LUID` that identifies `SeDebugPrivilege` on the local system.
-3. **AdjustTokenPrivileges** — Enables the privilege by passing a `TOKEN_PRIVILEGES` structure with `SE_PRIVILEGE_ENABLED` set on the resolved LUID.
-4. **CloseHandle** — Closes the token handle after the adjustment, regardless of success or failure.
+1. **OpenProcessToken** - Opens the current process token (`GetCurrentProcess()`) with `TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY` access.
+2. **LookupPrivilegeValueW** - Resolves the `SE_DEBUG_NAME` string constant to a `LUID` that identifies `SeDebugPrivilege` on the local system.
+3. **AdjustTokenPrivileges** - Enables the privilege by passing a `TOKEN_PRIVILEGES` structure with `SE_PRIVILEGE_ENABLED` set on the resolved LUID.
+4. **CloseHandle** - Closes the token handle after the adjustment, regardless of success or failure.
 
 ### Failure behavior
 
-Each API call is checked individually. If any call fails, the function logs a descriptive error message and returns early. The token handle is always closed if it was successfully opened. Failures are not fatal — the service continues to operate with reduced capability (unable to open handles to some protected processes).
+Each API call is checked individually. If any call fails, the function logs a descriptive error message and returns early. The token handle is always closed if it was successfully opened. Failures are not fatal - the service continues to operate with reduced capability (unable to open handles to some protected processes).
 
 ### Early exit on CLI flag
 
@@ -45,7 +45,7 @@ Without `SeDebugPrivilege`, `OpenProcess` and `OpenThread` calls targeting proce
 
 ### Privilege vs. elevation
 
-`SeDebugPrivilege` is typically present in the token of an elevated administrator process but is disabled by default. This function *enables* an already-present privilege — it does not grant a privilege that the token does not have. Running as a non-administrator without the privilege in the token will cause `AdjustTokenPrivileges` to succeed but the privilege will not actually be enabled (a condition detectable via `GetLastError() == ERROR_NOT_ALL_ASSIGNED`, though this check is not performed here).
+`SeDebugPrivilege` is typically present in the token of an elevated administrator process but is disabled by default. This function *enables* an already-present privilege - it does not grant a privilege that the token does not have. Running as a non-administrator without the privilege in the token will cause `AdjustTokenPrivileges` to succeed but the privilege will not actually be enabled (a condition detectable via `GetLastError() == ERROR_NOT_ALL_ASSIGNED`, though this check is not performed here).
 
 ## Requirements
 
@@ -68,4 +68,4 @@ Without `SeDebugPrivilege`, `OpenProcess` and `OpenThread` calls targeting proce
 | Process handle opening (benefits from this privilege) | [get_process_handle](get_process_handle.md) |
 | Thread handle opening (benefits from this privilege) | [get_thread_handle](get_thread_handle.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

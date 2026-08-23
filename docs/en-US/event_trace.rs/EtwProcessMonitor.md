@@ -34,20 +34,20 @@ Creates and starts a new ETW real-time trace session for process monitoring.
 
 **Return value**
 
-`Result<(EtwProcessMonitor, Receiver<EtwProcessEvent>), String>` — On success, returns the monitor instance and a channel receiver that yields [EtwProcessEvent](EtwProcessEvent.md) values. On failure, returns a human-readable error string.
+`Result<(EtwProcessMonitor, Receiver<EtwProcessEvent>), String>` - On success, returns the monitor instance and a channel receiver that yields [EtwProcessEvent](EtwProcessEvent.md) values. On failure, returns a human-readable error string.
 
 **Remarks**
 
 The startup sequence performs six steps in order:
 
-1. **Create channel** — Allocates an `mpsc` channel and installs the sender into the global [ETW_SENDER](README.md) static so the OS callback can reach it.
-2. **Prepare `EVENT_TRACE_PROPERTIES`** — Allocates a buffer large enough for the properties struct plus the UTF-16 session name `"ProcGovernor_EtwProcessMonitor"`. Configures real-time mode with QPC timestamps.
-3. **Stop existing session** — Calls `stop_existing_session` to clean up any stale session with the same name (e.g., from a previous crash).
-4. **Start trace** — Calls `StartTraceW` to create the ETW session and obtain the control handle.
-5. **Enable provider** — Calls `EnableTraceEx2` with the `Microsoft-Windows-Kernel-Process` provider GUID (`{22fb2cd6-0e7b-422b-a0c7-2fad1fd0e716}`) and the `WINEVENT_KEYWORD_PROCESS` (`0x10`) keyword at `TRACE_LEVEL_INFORMATION`.
-6. **Open and process trace** — Calls `OpenTraceW` with `PROCESS_TRACE_MODE_REAL_TIME | PROCESS_TRACE_MODE_EVENT_RECORD` and the [etw_event_callback](README.md) function pointer. Spawns a background thread named `"etw-process-trace"` that calls `ProcessTrace`, which blocks until the trace is closed.
+1. **Create channel** - Allocates an `mpsc` channel and installs the sender into the global [ETW_SENDER](README.md) static so the OS callback can reach it.
+2. **Prepare `EVENT_TRACE_PROPERTIES`** - Allocates a buffer large enough for the properties struct plus the UTF-16 session name `"ProcGovernor_EtwProcessMonitor"`. Configures real-time mode with QPC timestamps.
+3. **Stop existing session** - Calls `stop_existing_session` to clean up any stale session with the same name (e.g. from a previous crash).
+4. **Start trace** - Calls `StartTraceW` to create the ETW session and obtain the control handle.
+5. **Enable provider** - Calls `EnableTraceEx2` with the `Microsoft-Windows-Kernel-Process` provider GUID (`{22fb2cd6-0e7b-422b-a0c7-2fad1fd0e716}`) and the `WINEVENT_KEYWORD_PROCESS` (`0x10`) keyword at `TRACE_LEVEL_INFORMATION`.
+6. **Open and process trace** - Calls `OpenTraceW` with `PROCESS_TRACE_MODE_REAL_TIME | PROCESS_TRACE_MODE_EVENT_RECORD` and the [etw_event_callback](README.md) function pointer. Spawns a background thread named `"etw-process-trace"` that calls `ProcessTrace`, which blocks until the trace is closed.
 
-If any step fails, all previously acquired resources are released (session stopped, sender cleared) before returning the error.
+If any step fails, all previously acquired resources are released (session stopped, sender cleared) before returning the error. One edge case: if the background thread that runs `ProcessTrace` fails to spawn (step 6), `start()` returns an `Err` but does not stop the trace session or clear the sender, because the `?` early-returns before the monitor value (which would run `Drop`) is created. This is uncommon, but worth noting.
 
 ### stop
 
@@ -106,12 +106,26 @@ The `Drop` implementation calls `stop()`, ensuring that the ETW session is alway
 - `ProcessTrace` is a blocking Win32 call that only returns when the trace handle is closed. This is why it runs on a dedicated background thread rather than the main thread.
 - The `properties_buf` must remain valid and at the same address for the entire session lifetime because `ControlTraceW` at stop time writes back into the same buffer.
 
+### Why ETW rather than polling
+
+The monitor is built for reactivity. The kernel pushes a notification at the exact moment a process is created or terminated, so the service can apply rules within milliseconds of the event and can also observe extremely short-lived processes that a polling loop would miss entirely. Polling would require the main loop to wake every interval and re-enumerate the process table, which adds latency, wastes CPU, and introduces a race where a process could start and exit between two sweeps.
+
+### How the main loop consumes the receiver
+
+`start()` returns a `std::sync::mpsc::Receiver<EtwProcessEvent>` - it is **not** an iterator and it is **not** a Service Control handler. The service keeps both the monitor and the receiver as `Option`; they become `None` when the `-no_etw` CLI flag is set or when `start()` fails, in which case the service falls back to polling only.
+
+The main loop enters an "ETW sleep" path only when thread-level tracking is idle, the engine state is empty, and continuous process-level apply is disabled. In that path it calls `recv_timeout(interval_ms/2)`:
+
+- `Ok(event)` - If `event.is_start`, the PID is pushed onto the pending-apply queue. If it is a stop, the PID is removed from the pending/applied sets, the per-PID fail map is cleared via `get_pid_map_fail_entry_set!().remove(...)`, and the process is dropped from the prime scheduler.
+- `Err(Timeout)` - The loop continues; it breaks out when a pending apply has aged past `interval_ms`.
+- `Err(Disconnected)` - The sender was dropped, which typically means another ProcGovernor instance is reusing the same ETW session name; the service stops running.
+
 ## Requirements
 
 | | |
 |---|---|
 | **Module** | `src/event_trace.rs` |
-| **Callers** | Main service loop (`src/main.rs`), scheduler (`src/scheduler.rs`) |
+| **Callers** | Main service loop (`src/main.rs`) |
 | **Callees** | [etw_event_callback](README.md) (registered as OS callback) |
 | **Win32 API** | [StartTraceW](https://learn.microsoft.com/en-us/windows/win32/api/evntrace/nf-evntrace-starttracew), [EnableTraceEx2](https://learn.microsoft.com/en-us/windows/win32/api/evntrace/nf-evntrace-enabletraceex2), [OpenTraceW](https://learn.microsoft.com/en-us/windows/win32/api/evntrace/nf-evntrace-opentracew), [ProcessTrace](https://learn.microsoft.com/en-us/windows/win32/api/evntrace/nf-evntrace-processtrace), [CloseTrace](https://learn.microsoft.com/en-us/windows/win32/api/evntrace/nf-evntrace-closetrace), [ControlTraceW](https://learn.microsoft.com/en-us/windows/win32/api/evntrace/nf-evntrace-controltracew) |
 | **Privileges** | Administrator or `SeSystemProfilePrivilege` (required by ETW kernel-level providers) |
@@ -125,4 +139,4 @@ The `Drop` implementation calls `stop()`, ensuring that the ETW session is alway
 | Error code helper | [error_from_code_win32](../error_codes.rs/README.md) |
 | Scheduler integration | [PrimeThreadScheduler](../scheduler.rs/PrimeThreadScheduler.md) |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

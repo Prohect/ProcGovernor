@@ -44,12 +44,12 @@ This function does not return a value. Results are communicated through `apply_c
 
 The function follows a read-compare-write pattern:
 
-1. **Extract handles** — Calls [`get_handles`](get_handles.md) to obtain read and write `HANDLE` values. If either is `None`, the function returns silently (the process handle was not successfully opened).
-2. **Check config** — If `config.priority` is `ProcessPriority::None` (i.e., `as_win_const()` returns `None`), no action is taken.
-3. **Read current** — Calls `GetPriorityClass` with the read handle to obtain the current priority class.
-4. **Compare** — If the current value already matches the configured value, no change is needed.
-5. **Write new** — In dry-run mode, the change message is recorded without calling any API. Otherwise, `SetPriorityClass` is called with the write handle.
-6. **Log outcome** — On success, a change message of the form `"Priority: <old> -> <new>"` is added. On failure, [`log_error_if_new`](log_error_if_new.md) records the error only if this specific (pid, operation, error_code) combination has not been logged before.
+1. **Extract handles** - Calls [`get_handles`](get_handles.md) to obtain read and write `HANDLE` values. If either is `None`, the function returns silently (the process handle was not successfully opened).
+2. **Check config** - If `config.priority` is `ProcessPriority::None` (i.e., `as_win_const()` returns `None`), no action is taken.
+3. **Read current** - Calls `GetPriorityClass` with the read handle to obtain the current priority class.
+4. **Compare** - If the current value already matches the configured value, no change is needed.
+5. **Write new** - In dry-run mode, the change message is recorded without calling any API. Otherwise, `SetPriorityClass` is called with the write handle.
+6. **Log outcome** - On success, a change message of the form `"Priority: <old> -> <new>"` is added. On failure, [`log_error_if_new`](log_error_if_new.md) records the error only if this specific (pid, operation, error_code) combination has not been logged before.
 
 ### Error handling
 
@@ -81,4 +81,4 @@ Errors from `SetPriorityClass` are captured via `GetLastError` and passed throug
 | [`apply_io_priority`](apply_io_priority.md) | Companion function that applies IO priority |
 | [`apply_memory_priority`](apply_memory_priority.md) | Companion function that applies memory priority |
 
-*Documented for Commit: [facc6e1](https://github.com/Prohect/ProcGovernor/tree/facc6e145992bd6a24dc7f5f21525085e10a7caf)*
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

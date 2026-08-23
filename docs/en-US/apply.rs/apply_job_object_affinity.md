@@ -4,7 +4,7 @@ Applies a kernel-enforced job object CPU affinity limit. Unlike `apply_affinity`
 
 ## Syntax
 
-```ProcGovernor/src/apply.rs#L134-160
+```ProcGovernor/src/apply.rs#L138-144
 pub fn apply_job_object_affinity(
     pid: u32,
     config: &ProcessLevelConfig,
@@ -42,7 +42,7 @@ This function does not return a value. Results are communicated through `apply_c
 
 ## Remarks
 
-This function delegates to [`JobObjectManager::assign_process`](../job_object.rs/JobObjectManager.md#assign_process), which handles job object creation, caching, and process assignment. The job object is named using the raw config spec (e.g. `*ecore` → `Local\ProcGovernor_Job__ecore`), making it human-readable in tools like Process Explorer.
+This function delegates to [`JobObjectManager::assign_process`](../job_object.rs/JobObjectManager.md#assign_process), which handles job object creation, caching, and process assignment. The job object is named using the raw config spec (e.g. `*ecore` -> `Local\ProcGovernor_Job__ecore`), making it human-readable in tools like Process Explorer.
 
 ### Side effects
 
@@ -81,3 +81,5 @@ Job Affinity: -> [0, 1, 2, 3]
 | [ProcessLevelConfig](../config.rs/ProcessLevelConfig.md) | Configuration struct containing `job_object_affinity_spec` and `job_object_affinity_cpus` |
 | [cpu_indices_to_mask](../config.rs/cpu_indices_to_mask.md) | Converts CPU index lists to affinity bitmasks |
 | [is_new_error](../logging.rs/is_new_error.md) | Error deduplication used by job object assignment |
+
+*Documented for Commit: [fd0236b](https://github.com/Prohect/ProcGovernor/tree/fd0236b39c8f9dc82c59a0ffefc020e3f49030f0)*

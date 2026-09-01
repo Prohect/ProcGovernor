@@ -743,3 +743,80 @@ fn main() -> windows::core::Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    #[allow(unused)]
+    use proc_governor::{collections::HashMap, process::ProcessSnapshot, winapi::win_unicode_string_to_string};
+    use std::process;
+
+    #[test]
+    fn test_system_process_information() {
+        let mut buffer = Vec::new();
+        let mut pid_to_process = HashMap::default();
+        let _ = ProcessSnapshot::take(&mut buffer, &mut pid_to_process);
+        assert!(pid_to_process.get(&process::id()).is_some());
+        let _p = pid_to_process.get(&process::id()).unwrap().process;
+        let _r = r##"
+            p.BasePriority = 8
+            p.CreateTime.QuadPart() = 134326939889799226
+            p.CycleTime = 20020032396
+            p.HandleCount = 443
+            p.HardFaultCount = 79
+            p.image_name = "sing-box.exe"     // win_unicode_string_to_string()
+            p.InheritedFromUniqueProcessId = 0x00000000000016f4
+            p.KernelTime.QuadPart() = 24687500
+            p.NextEntryOffset = 2176
+            p.NumberOfThreads = 19
+            p.NumberOfThreadsHighWatermark = 21
+            p.OtherOperationCount.QuadPart() = 81616
+            p.OtherTransferCount.QuadPart() = 76877358
+            p.PageFaultCount = 48545
+            p.PagefileUsage = 62930944
+            p.PeakPagefileUsage = 65732608
+            p.PeakVirtualSize = 5699604480
+            p.PeakWorkingSetSize = 36585472
+            p.PrivatePageCount = 62930944
+            p.QuotaNonPagedPoolUsage = 33272
+            p.QuotaPagedPoolUsage = 317616
+            p.QuotaPeakNonPagedPoolUsage = 2773060
+            p.QuotaPeakPagedPoolUsage = 339696
+            p.ReadOperationCount.QuadPart() = 6
+            p.ReadTransferCount.QuadPart() = 10332
+            p.SessionId = 1
+            p.UniqueProcessId = 0x00000000000037f0
+            p.UniqueProcessKey = 0
+            p.UserTime.QuadPart() = 35312500
+            p.VirtualSize = 5699604480
+            p.WorkingSetPrivateSize.QuadPart() = 10772480
+            p.WorkingSetSize = 19431424
+            p.WriteOperationCount.QuadPart() = 2652
+            p.WriteTransferCount.QuadPart() = 319423
+        "##;
+    }
+
+    #[test]
+    fn test_system_thread_information() {
+        let mut buffer = Vec::new();
+        let mut pid_to_process = HashMap::default();
+        let _ = ProcessSnapshot::take(&mut buffer, &mut pid_to_process);
+        assert!(pid_to_process.get(&process::id()).is_some());
+        let _p = pid_to_process.get(&process::id()).unwrap();
+        let _ts = _p.get_threads();
+        let _t = _ts.values().into_iter().next().unwrap();
+        let _r = r##"
+            t.BasePriority = 8
+            t.ClientId.UniqueProcess = 0x0000000000001de8
+            t.ClientId.UniqueThread = 0x00000000000047d4
+            t.ContextSwitches = 3
+            t.CreateTime.QuadPart() = 134327199343262408
+            t.KernelTime.QuadPart() = 0
+            t.Priority = 8
+            t.StartAddress = 0x0000000000000000
+            t.ThreadState = 5
+            t.UserTime.QuadPart() = 0
+            t.WaitReason = 15
+            t.WaitTime = 1661630
+            "##;
+    }
+}

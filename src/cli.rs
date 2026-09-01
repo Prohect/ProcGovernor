@@ -215,7 +215,7 @@ pub fn print_cli_help() {
           Then check: logs/YYYYMMDD.log
 
         Note: When running with UAC elevation, -console output goes to a new session
-        that cant be shown in currerent session. Use log files instead.
+        that cant be shown in current session. Use log files instead.
         "#
     );
 }

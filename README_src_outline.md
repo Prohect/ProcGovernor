@@ -498,12 +498,12 @@
     name: String,
 }
 - [L82]impl ProcessEntry
-  - [L83:98]fn new(process: SYSTEM_PROCESS_INFORMATION, threads_base_ptr: *const SYSTEM_THREAD_INFORMATION) -> Self 
-  - [L100:115]fn get_threads(&self) -> HashMap<u32, SYSTEM_THREAD_INFORMATION> 
-  - [L117:120]fn get_name(&self) -> &str 
-  - [L122:134]fn get_name_original_case(&self) -> String 
-  - [L136:139]fn pid(&self) -> u32 
-  - [L141:144]fn thread_count(&self) -> u32 
+  - [L83:89]fn new(process: SYSTEM_PROCESS_INFORMATION, threads_base_ptr: *const SYSTEM_THREAD_INFORMATION) -> Self 
+  - [L91:106]fn get_threads(&self) -> HashMap<u32, SYSTEM_THREAD_INFORMATION> 
+  - [L108:111]fn get_name(&self) -> &str 
+  - [L113:125]fn get_name_original_case(&self) -> String 
+  - [L127:130]fn pid(&self) -> u32 
+  - [L132:135]fn thread_count(&self) -> u32 
 
 ## src/scheduler.rs
 - [L13:17]struct PrimeThreadScheduler {
@@ -601,50 +601,51 @@
 - [L194:227]fn print_report() 
 
 ## src/winapi.rs
-- [L64:69]struct CpuSetData {
+- [L73:78]struct CpuSetData {
     id: u32,
     group: u16,
     logical_processor_index: u8,
 }
-- [L71:78]struct ProcessHandle {
+- [L80:87]struct ProcessHandle {
     pub r_limited_handle: HANDLE,
     pub r_handle: Option<HANDLE>,
     pub w_limited_handle: HANDLE,
     pub w_handle: Option<HANDLE>,
 }
-- [L80]impl Drop for ProcessHandle
-  - [L81:96]fn drop(&mut self) 
-- [L99:198]fn get_process_handle(pid: u32, process_name: &str) -> Option<ProcessHandle> 
-- [L200:207]struct ThreadHandle {
+- [L89]impl Drop for ProcessHandle
+  - [L90:105]fn drop(&mut self) 
+- [L108:207]fn get_process_handle(pid: u32, process_name: &str) -> Option<ProcessHandle> 
+- [L209:216]struct ThreadHandle {
     pub r_limited_handle: HANDLE,
     pub r_handle: HANDLE,
     pub w_limited_handle: HANDLE,
     pub w_handle: HANDLE,
 }
-- [L209]impl Drop for ThreadHandle
-  - [L210:229]fn drop(&mut self) 
-- [L232:273]fn get_thread_handle(tid: u32, pid: u32, process_name: &str) -> Option<ThreadHandle> 
-- [L275:303]fn try_open_thread(pid: u32, tid: u32, process_name: &str, access: THREAD_ACCESS_RIGHTS, internal_op_code: u32) -> HANDLE 
-- [L315:315]static CPU_SET_INFORMATION: Lazy<Mutex<Vec<CpuSetData>>> = Lazy::new(|| {
-- [L356:358]fn get_cpu_set_information() -> &'static Mutex<Vec<CpuSetData>> 
-- [L360:374]fn cpuset_group_and_indices() -> Vec<(u16, u8)> 
-- [L376:393]fn cpusetids_from_indices(cpu_indices: &[u32]) -> List<[u32; CONSUMER_CPUS]> 
-- [L395:409]fn cpusetids_from_mask(mask: usize) -> List<[u32; CONSUMER_CPUS]> 
-- [L411:427]fn indices_from_cpusetids(cpuids: &[u32]) -> List<[u32; CONSUMER_CPUS]> 
-- [L429:445]fn mask_from_cpusetids(cpuids: &[u32]) -> usize 
-- [L447:453]fn filter_indices_by_mask(cpu_indices: &[u32], affinity_mask: usize) -> List<[u32; CONSUMER_CPUS]> 
-- [L455:484]fn is_running_as_admin() -> bool 
-- [L486:519]fn request_uac_elevation(console: bool) -> io::Result<()> 
-- [L521:564]fn enable_debug_privilege(no_debug_priv: bool) 
-- [L566:608]fn enable_inc_base_priority_privilege(no_inc_base_priority: bool) 
-- [L610:662]fn is_affinity_unset(pid: u32, process_name: &str) -> bool 
-- [L664:683]fn get_thread_start_address(thread_handle: HANDLE) -> usize 
-- [L685:696]fn set_thread_ideal_processor_ex(thread_handle: HANDLE, group: u16, number: u8) -> Result<PROCESSOR_NUMBER, Error> 
-- [L698:704]fn get_thread_ideal_processor_ex(thread_handle: HANDLE) -> Result<PROCESSOR_NUMBER, Error> 
-- [L707:707]static MODULE_CACHE: Lazy<Mutex<HashMap<u32, Vec<(usize, usize, String)>>>> = Lazy::new(|| Mutex::new(HashMap::default()));
-- [L709:735]fn resolve_address_to_module(pid: u32, address: usize) -> String 
-- [L737:740]fn drop_module_cache(pid: u32) 
-- [L742:792]fn terminate_child_processes() 
-- [L794:847]fn enumerate_process_modules(pid: u32) -> Vec<(usize, usize, String)> 
-- [L849:866]fn set_timer_resolution(cli: &CliArgs) 
+- [L218]impl Drop for ThreadHandle
+  - [L219:238]fn drop(&mut self) 
+- [L241:282]fn get_thread_handle(tid: u32, pid: u32, process_name: &str) -> Option<ThreadHandle> 
+- [L284:312]fn try_open_thread(pid: u32, tid: u32, process_name: &str, access: THREAD_ACCESS_RIGHTS, internal_op_code: u32) -> HANDLE 
+- [L324:324]static CPU_SET_INFORMATION: Lazy<Mutex<Vec<CpuSetData>>> = Lazy::new(|| {
+- [L365:367]fn get_cpu_set_information() -> &'static Mutex<Vec<CpuSetData>> 
+- [L369:383]fn cpuset_group_and_indices() -> Vec<(u16, u8)> 
+- [L385:402]fn cpusetids_from_indices(cpu_indices: &[u32]) -> List<[u32; CONSUMER_CPUS]> 
+- [L404:418]fn cpusetids_from_mask(mask: usize) -> List<[u32; CONSUMER_CPUS]> 
+- [L420:436]fn indices_from_cpusetids(cpuids: &[u32]) -> List<[u32; CONSUMER_CPUS]> 
+- [L438:454]fn mask_from_cpusetids(cpuids: &[u32]) -> usize 
+- [L456:462]fn filter_indices_by_mask(cpu_indices: &[u32], affinity_mask: usize) -> List<[u32; CONSUMER_CPUS]> 
+- [L464:493]fn is_running_as_admin() -> bool 
+- [L495:528]fn request_uac_elevation(console: bool) -> io::Result<()> 
+- [L530:573]fn enable_debug_privilege(no_debug_priv: bool) 
+- [L575:617]fn enable_inc_base_priority_privilege(no_inc_base_priority: bool) 
+- [L619:671]fn is_affinity_unset(pid: u32, process_name: &str) -> bool 
+- [L673:692]fn get_thread_start_address(thread_handle: HANDLE) -> usize 
+- [L694:705]fn set_thread_ideal_processor_ex(thread_handle: HANDLE, group: u16, number: u8) -> Result<PROCESSOR_NUMBER, Error> 
+- [L707:713]fn get_thread_ideal_processor_ex(thread_handle: HANDLE) -> Result<PROCESSOR_NUMBER, Error> 
+- [L716:716]static MODULE_CACHE: Lazy<Mutex<HashMap<u32, Vec<(usize, usize, String)>>>> = Lazy::new(|| Mutex::new(HashMap::default()));
+- [L718:744]fn resolve_address_to_module(pid: u32, address: usize) -> String 
+- [L746:749]fn drop_module_cache(pid: u32) 
+- [L751:801]fn terminate_child_processes() 
+- [L803:856]fn enumerate_process_modules(pid: u32) -> Vec<(usize, usize, String)> 
+- [L858:868]fn win_unicode_string_to_string(s: &UNICODE_STRING) -> String 
+- [L869:886]fn set_timer_resolution(cli: &CliArgs) 
 

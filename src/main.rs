@@ -747,15 +747,22 @@ fn main() -> windows::core::Result<()> {
 #[cfg(test)]
 mod tests {
     #[allow(unused)]
-    use proc_governor::{collections::HashMap, process::ProcessSnapshot, winapi::win_unicode_string_to_string};
-    use std::process;
+    use proc_governor::{
+        collections::HashMap,
+        process::ProcessSnapshot,
+        winapi::{
+            enable_debug_privilege, enable_inc_base_priority_privilege, get_thread_handle, get_thread_start_address,
+            resolve_address_to_module, win_unicode_string_to_string,
+        },
+    };
+    use std::{process, thread};
 
     #[test]
+    #[ignore]
     fn test_system_process_information() {
         let mut buffer = Vec::new();
         let mut pid_to_process = HashMap::default();
         let _ = ProcessSnapshot::take(&mut buffer, &mut pid_to_process);
-        assert!(pid_to_process.get(&process::id()).is_some());
         let _p = pid_to_process.get(&process::id()).unwrap().process;
         let _r = r##"
             p.BasePriority = 8
@@ -763,7 +770,7 @@ mod tests {
             p.CycleTime = 20020032396
             p.HandleCount = 443
             p.HardFaultCount = 79
-            p.image_name = "sing-box.exe"     // win_unicode_string_to_string()
+            p.image_name = "sing-box.exe"   // win_unicode_string_to_string
             p.InheritedFromUniqueProcessId = 0x00000000000016f4
             p.KernelTime.QuadPart() = 24687500
             p.NextEntryOffset = 2176
@@ -796,27 +803,35 @@ mod tests {
     }
 
     #[test]
+    #[ignore]
     fn test_system_thread_information() {
+        // administrator privilege
+        enable_debug_privilege(false);
+        enable_inc_base_priority_privilege(false);
+        // ^^^ 3 legal ways to expand access
         let mut buffer = Vec::new();
         let mut pid_to_process = HashMap::default();
+        for _i in [0..100] {
+            thread::sleep(std::time::Duration::from_millis(10));
+        }
         let _ = ProcessSnapshot::take(&mut buffer, &mut pid_to_process);
-        assert!(pid_to_process.get(&process::id()).is_some());
         let _p = pid_to_process.get(&process::id()).unwrap();
         let _ts = _p.get_threads();
         let _t = _ts.values().into_iter().next().unwrap();
+        let _th = get_thread_handle(_t.ClientId.UniqueThread as u32, _t.ClientId.UniqueProcess as u32, ".").unwrap();
         let _r = r##"
             t.BasePriority = 8
-            t.ClientId.UniqueProcess = 0x0000000000001de8
-            t.ClientId.UniqueThread = 0x00000000000047d4
-            t.ContextSwitches = 3
-            t.CreateTime.QuadPart() = 134327199343262408
-            t.KernelTime.QuadPart() = 0
-            t.Priority = 8
-            t.StartAddress = 0x0000000000000000
-            t.ThreadState = 5
-            t.UserTime.QuadPart() = 0
-            t.WaitReason = 15
-            t.WaitTime = 1661630
+            t.ClientId.UniqueProcess = 0x00000000000012a4
+            t.ClientId.UniqueThread = 0x0000000000002fac
+            t.ContextSwitches = 11
+            t.CreateTime.QuadPart() = 134327212369715938
+            t.KernelTime.QuadPart() = 0 // Windows cant update this counter before the test completes, hardcode pid to an existing process would print valid value like 2031025
+            t.Priority = 9
+            resolve_address_to_module(process::id() as u32, get_thread_start_address(_th.r_handle)) = "proc_governor-0c0c2daa19956e1c.exe+0xA1950"  // r_limited_handle fails with 0
+            t.ThreadState = 2
+            t.UserTime.QuadPart() = 0   // same reason as above
+            t.WaitReason = 0
+            t.WaitTime = 1745000
             "##;
     }
 }

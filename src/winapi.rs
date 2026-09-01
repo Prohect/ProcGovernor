@@ -7,7 +7,16 @@ use crate::{
 };
 
 use once_cell::sync::Lazy;
-use std::{env, ffi::c_void, io, mem::size_of, process::Command, process::exit, sync::Mutex};
+use std::{
+    env,
+    ffi::c_void,
+    io,
+    mem::size_of,
+    process::{Command, exit},
+    slice,
+    sync::Mutex,
+};
+use winapi::shared::ntdef::UNICODE_STRING;
 use windows::{
     Win32::{
         Foundation::{CloseHandle, GetLastError, HANDLE, HMODULE, LUID, NTSTATUS},
@@ -506,7 +515,7 @@ pub fn request_uac_elevation(console: bool) -> io::Result<()> {
             log!("UAC elevation request sent. Please approve the elevation prompt.");
             if console {
                 log!(
-                    "Warning: process is running as non-administrator without 'noUAC' flag with 'console' flag, the log after elevation will not be shown in currerent session."
+                    "Warning: process is running as non-administrator without 'noUAC' flag with 'console' flag, the log after elevation will not be shown in current session."
                 );
             }
             exit(0);
@@ -846,6 +855,17 @@ fn enumerate_process_modules(pid: u32) -> Vec<(usize, usize, String)> {
     result
 }
 
+pub fn win_unicode_string_to_string(s: &UNICODE_STRING) -> String {
+    if s.Buffer.is_null() || s.Length == 0 {
+        return String::new();
+    }
+
+    let len = (s.Length / 2) as usize;
+
+    let utf16 = unsafe { slice::from_raw_parts(s.Buffer, len) };
+
+    String::from_utf16_lossy(utf16)
+}
 pub fn set_timer_resolution(cli: &CliArgs) {
     if cli.time_resolution == 0 {
         return;

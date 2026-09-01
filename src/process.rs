@@ -1,4 +1,4 @@
-use crate::collections::HashMap;
+use crate::{collections::HashMap, winapi::win_unicode_string_to_string};
 
 use ntapi::ntexapi::{NtQuerySystemInformation, SYSTEM_PROCESS_INFORMATION, SYSTEM_THREAD_INFORMATION, SystemProcessInformation};
 use once_cell::sync::Lazy;
@@ -81,19 +81,10 @@ unsafe impl Send for ProcessEntry {}
 
 impl ProcessEntry {
     pub fn new(process: SYSTEM_PROCESS_INFORMATION, threads_base_ptr: *const SYSTEM_THREAD_INFORMATION) -> Self {
-        let name = unsafe {
-            if process.ImageName.Length > 0 && !process.ImageName.Buffer.is_null() {
-                let wchar_count = (process.ImageName.Length / 2) as usize;
-                let wide_slice = slice::from_raw_parts(process.ImageName.Buffer, wchar_count);
-                String::from_utf16_lossy(wide_slice).to_lowercase()
-            } else {
-                String::new()
-            }
-        };
         ProcessEntry {
             process,
             threads_base_ptr: threads_base_ptr as usize,
-            name,
+            name: win_unicode_string_to_string(&process.ImageName),
         }
     }
 

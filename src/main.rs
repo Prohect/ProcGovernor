@@ -755,6 +755,7 @@ mod tests {
             resolve_address_to_module, win_unicode_string_to_string,
         },
     };
+    #[allow(unused)]
     use std::{process, thread};
 
     #[test]
@@ -811,9 +812,6 @@ mod tests {
         // ^^^ 3 legal ways to expand access
         let mut buffer = Vec::new();
         let mut pid_to_process = HashMap::default();
-        for _i in [0..100] {
-            thread::sleep(std::time::Duration::from_millis(10));
-        }
         let _ = ProcessSnapshot::take(&mut buffer, &mut pid_to_process);
         let _p = pid_to_process.get(&process::id()).unwrap();
         let _ts = _p.get_threads();
